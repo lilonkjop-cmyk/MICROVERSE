@@ -37,6 +37,46 @@ export class Organism {
 
     // Свой поток случайности: поведение не зависит от порядка обновления.
     this.rand = mulberry32(Math.floor(rng() * 0xffffffff));
+
+    // Крупные структуры: колонии, нити, цепочки.
+    this.scale = 0.85 + rng() * 0.3;
+    this._buildStructure(rng);
+  }
+
+  /** Колония — много клеток как одно тело; нить — цепочка сегментов. */
+  _buildStructure(rng) {
+    const species = this.species;
+    const morph = species.morph;
+
+    if (morph === 'colony') {
+      const [lo, hi] = species.cells || [6, 12];
+      const count = lo + Math.floor(rng() * (hi - lo + 1));
+      this.cells = [];
+      for (let i = 0; i < count; i++) {
+        const a = rng() * TAU;
+        // sqrt — чтобы клетки ложились равномерно по площади, а не липли к центру.
+        const d = Math.sqrt(rng()) * species.radius * 1.55;
+        this.cells.push({
+          a,
+          d,
+          s: 0.75 + rng() * 0.55,
+          spin: (rng() - 0.5) * 0.5,
+          phase: rng() * TAU,
+        });
+      }
+      this.spin = (rng() - 0.5) * 0.14;
+      this.radius = species.radius * 1.9;
+      this.maxSpeed = species.speed * 0.6;
+    }
+
+    if (morph === 'filament' || morph === 'cyanobacteria') {
+      const [lo, hi] = species.segments || [6, 10];
+      this.segments = lo + Math.floor(rng() * (hi - lo + 1));
+      this.segLen = species.radius * (morph === 'filament' ? 1.7 : 1.7);
+      this.swayAmp = species.radius * (morph === 'filament' ? 0.85 : 0.28);
+      this.swayPhase = rng() * TAU;
+      this.radius = species.radius * 1.15;
+    }
   }
 
   get speed() {
@@ -50,6 +90,7 @@ export class Organism {
     const motor = this.species.motor;
     if (motor === 'tumble') this._tumble(dt);
     else if (motor === 'spiral') this._spiral(dt);
+    else if (motor === 'glide') this._glide(dt);
     else this._drift(dt);
 
     this.x += this.vx * dt;
@@ -64,6 +105,9 @@ export class Organism {
     if (sp > 0.6) {
       const target = Math.atan2(this.vy, this.vx);
       this.angle += angleDelta(this.angle, target) * (1 - Math.exp(-7 * dt));
+    } else if (this.spin) {
+      // Медленная колония не «плывёт», но всё равно поворачивается.
+      this.angle += this.spin * dt;
     }
   }
 
@@ -84,6 +128,15 @@ export class Organism {
       this.vx *= s;
       this.vy *= s;
     }
+  }
+
+  /** Медленное скольжение: нити и цепочки почти не плывут, а дрейфуют. */
+  _glide(dt) {
+    const m = this.species.motion;
+    this.heading += Math.sin(this.age * m.wander + this.phase) * m.turn * dt;
+    const target = this.maxSpeed * (0.65 + 0.35 * Math.sin(this.age * 0.35 + this.phase));
+    this.vx = Math.cos(this.heading) * target;
+    this.vy = Math.sin(this.heading) * target;
   }
 
   /** Run-and-tumble: прямой заплыв, затем кувырок и новое направление. */

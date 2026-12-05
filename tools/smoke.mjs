@@ -11,7 +11,7 @@ import { Camera } from '../js/camera.js';
 import { SpatialGrid } from '../js/core/spatialGrid.js';
 import { Organism } from '../js/organisms/organism.js';
 import { Population } from '../js/world/population.js';
-import { SPECIES_BY_ID } from '../js/data/species.js';
+import { SPECIES, SPECIES_BY_ID, speciesForZone } from '../js/data/species.js';
 import { makeRng } from '../js/core/rng.js';
 import { CONFIG } from '../js/config.js';
 
@@ -160,6 +160,30 @@ for (let i = 1; i < angles.length; i++) {
   wiggle += Math.abs(d);
 }
 check('спириллы идут змейкой', wiggle > 1.2, `sum=${wiggle.toFixed(2)}`);
+
+console.log('structures:');
+const colonial = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 2000, y: 2000, rng });
+check('колония собрана из клеток', Array.isArray(colonial.cells) && colonial.cells.length >= 7, `${colonial.cells.length}`);
+check('колония крупнее одной клетки', colonial.radius > colonial.species.radius * 1.5, `${colonial.radius.toFixed(1)}`);
+check('клетки не выходят за пределы колонии', colonial.cells.every((c) => c.d <= colonial.species.radius * 1.55 + 0.001));
+
+const filament = new Organism({ species: SPECIES_BY_ID.get('filamentous'), x: 2000, y: 2000, rng });
+check('нить состоит из сегментов', filament.segments >= 8, `${filament.segments}`);
+for (let i = 0; i < 300; i++) filament.update(STEP, world);
+const filamentTravel = Math.hypot(filament.x - 2000, filament.y - 2000);
+check('нить почти не уплывает', filamentTravel < 60, `d=${filamentTravel.toFixed(1)}`);
+check('нить не разгоняется', filament.speed <= filament.maxSpeed * 1.02, `${filament.speed.toFixed(2)}`);
+
+const cyano = new Organism({ species: SPECIES_BY_ID.get('cyanobacteria'), x: 2000, y: 2000, rng });
+check('цианобактерия — короткая цепочка', cyano.segments >= 4 && cyano.segments <= 8, `${cyano.segments}`);
+
+check('в каталоге шесть видов', SPECIES.length === 6, `${SPECIES.length}`);
+const colonySpecies = [SPECIES_BY_ID.get('colonialCocci'), SPECIES_BY_ID.get('filamentous')];
+check('колониальные виды живут в колониях', colonySpecies.every((s) => s.zones.includes('colony')));
+
+const openSpecies = new Set();
+for (let i = 0; i < 200; i++) openSpecies.add(speciesForZone('open', rng).id);
+check('в открытой воде несколько видов', openSpecies.size >= 3, [...openSpecies].join(','));
 
 console.log('population:');
 const pop = new Population(world, CONFIG.population, 4242);

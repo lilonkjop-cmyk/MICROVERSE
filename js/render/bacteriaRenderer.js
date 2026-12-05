@@ -170,6 +170,152 @@ export class BacteriaRenderer {
     g.stroke();
   }
 
+  /** Спрайт одной клетки — общий для колоний и цепочек. */
+  _cellSprite(species) {
+    const key = species.id + '#cell';
+    const cached = this.cache.get(key);
+    if (cached) return cached;
+
+    const dim = { w: species.radius * 3.4, h: species.radius * 3.4 };
+    const dpr = this.dpr;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(2, Math.ceil(dim.w * dpr));
+    canvas.height = Math.max(2, Math.ceil(dim.h * dpr));
+    const g = canvas.getContext('2d');
+    g.scale(dpr, dpr);
+    g.translate(dim.w / 2, dim.h / 2);
+    this._drawCoccus(g, { radius: species.radius * 0.9, palette: species.palette });
+
+    const sprite = { canvas, w: dim.w, h: dim.h };
+    this.cache.set(key, sprite);
+    return sprite;
+  }
+
+  /**
+   * Колония: клетки живут внутри одного тела, покачиваются и медленно
+   * проворачиваются. Двигается и сталкивается колония как единый организм.
+   */
+  _drawColony(ctx, e, time) {
+    const sprite = this._cellSprite(e.species);
+    const k = e.scale;
+
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.rotate(e.angle);
+    ctx.globalAlpha = e.fade * (0.42 + e.depth * 0.55);
+
+    for (let i = 0; i < e.cells.length; i++) {
+      const c = e.cells[i];
+      const a = c.a + time * c.spin * 0.5;
+      const d = c.d * k * (1 + 0.05 * Math.sin(time * 0.8 + c.phase));
+      const x = Math.cos(a) * d;
+      const y = Math.sin(a) * d * 0.92;
+      const s = sprite.w * c.s * k;
+      ctx.drawImage(sprite.canvas, x - s / 2, y - s / 2, s, s);
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  /** Цепочка цианобактерий: клетки в ряд, слегка волной, с мягким свечением. */
+  _drawChain(ctx, e, time) {
+    const sprite = this._cellSprite(e.species);
+    const k = e.scale;
+    const n = e.segments;
+    const step = e.segLen * k;
+    const span = step * n;
+
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.rotate(e.angle);
+
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, span * 0.62 + 6);
+    glow.addColorStop(0, rgba(e.species.palette.hull, 0.13));
+    glow.addColorStop(1, rgba(e.species.palette.hull, 0));
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = glow;
+    ctx.fillRect(-span, -span, span * 2, span * 2);
+    ctx.globalCompositeOperation = 'source-over';
+
+    ctx.globalAlpha = e.fade * (0.42 + e.depth * 0.55);
+    for (let i = 0; i < n; i++) {
+      const t = i - (n - 1) / 2;
+      const x = t * step;
+      const y = Math.sin(time * 0.9 + e.swayPhase + i * 0.55) * e.swayAmp * k;
+      const s = sprite.w * 0.95 * k;
+      ctx.drawImage(sprite.canvas, x - s / 2, y - s / 2, s, s);
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  /** Нить: рисуется путём, поэтому качается как водоросль, а не как картинка. */
+  _drawFilament(ctx, e, time) {
+    const k = e.scale;
+    const n = e.segments;
+    const len = e.segLen * n * k;
+    const amp = e.swayAmp * k;
+    const r = e.species.radius;
+
+    const pointAt = (t) => {
+      const x = t * len;
+      // Две волны разной частоты: нить изгибается, а не качается как маятник.
+      const y =
+        Math.sin(time * 0.7 + e.swayPhase + t * 3.6) * amp * (0.45 + Math.abs(t) * 1.3) +
+        Math.sin(t * 1.9 + e.swayPhase * 0.7) * amp * 0.55;
+      return { x, y };
+    };
+
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.rotate(e.angle);
+    ctx.globalAlpha = e.fade * (0.42 + e.depth * 0.55);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const trace = () => {
+      ctx.beginPath();
+      for (let i = 0; i <= n * 2; i++) {
+        const p = pointAt(i / (n * 2) - 0.5);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+    };
+
+    trace();
+    ctx.lineWidth = r * 1.9 * k;
+    ctx.strokeStyle = rgba(e.species.palette.core, 0.8);
+    ctx.stroke();
+
+    trace();
+    ctx.lineWidth = r * 1.15 * k;
+    ctx.strokeStyle = rgba(e.species.palette.hull, 0.92);
+    ctx.stroke();
+
+    // Бугорки на месте каждой клетки: нить читается как цепочка, а не как шнур.
+    ctx.fillStyle = rgba(e.species.palette.hull, 0.9);
+    for (let i = 0; i <= n; i++) {
+      const p = pointAt(i / n - 0.5);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 0.92 * k, 0, TAU);
+      ctx.fill();
+    }
+
+    // Тонкие перетяжки между клетками.
+    ctx.fillStyle = rgba(e.species.palette.core, 0.45);
+    for (let i = 1; i < n; i++) {
+      const p = pointAt(i / n - 0.5);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 0.22 * k, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
   draw(ctx, entities, time, view) {
     const pad = 48;
     const left = view.x - pad;
@@ -180,6 +326,20 @@ export class BacteriaRenderer {
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i];
       if (e.x < left || e.x > right || e.y < top || e.y > bottom) continue;
+
+      const morph = e.species.morph;
+      if (morph === 'colony') {
+        this._drawColony(ctx, e, time);
+        continue;
+      }
+      if (morph === 'filament') {
+        this._drawFilament(ctx, e, time);
+        continue;
+      }
+      if (morph === 'cyanobacteria') {
+        this._drawChain(ctx, e, time);
+        continue;
+      }
 
       const sprite = this._sprite(e.species);
       // Дальние тела мельче и бледнее — грубая, но дешёвая имитация глубины резкости.
