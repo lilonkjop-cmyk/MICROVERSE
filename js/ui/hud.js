@@ -33,18 +33,24 @@ export class Hud {
       `<span class="stat"><b>${p.mass.toFixed(2)}</b><i>масса</i></span>` +
       `<span class="stat"><b>${Math.round(p.radius * 2)}</b><i>мкм</i></span>` +
       `<span class="stat"><b>${Math.round(speed)}</b><i>скорость</i></span>` +
+      `<span class="stat"><b>${game.population.count}</b><i>тел</i></span>` +
       `<span class="stat"><b>${Math.round(fps)}</b><i>fps</i></span>`;
 
     const zone = game.world.zoneAt(p.x, p.y);
     this.zoneEl.textContent = zone ? zone.type.name : 'открытая вода';
 
     if (this.debug) {
+      const census = [...game.population.census()]
+        .map(([id, n]) => `${id} ${n}`)
+        .join('  ');
       this.debugEl.textContent =
         `x ${p.x.toFixed(0)}  y ${p.y.toFixed(0)}\n` +
         `zoom ${game.camera.zoom.toFixed(2)}  r ${p.radius.toFixed(1)}\n` +
         `vx ${p.vx.toFixed(0)}  vy ${p.vy.toFixed(0)}\n` +
         `boost ${p.boost.toFixed(2)}  pts ${p.outline().length}\n` +
-        `patches ${game.world.patches.length}  motes ${game.world.motes.length}`;
+        `render ${game.renderMs.toFixed(2)} ms  bodies ${game.population.count}\n` +
+        `${census}\n` +
+        `grid ${game.population.grid.cells.size} cells  motes ${game.world.motes.length}`;
     }
   }
 

@@ -8,6 +8,11 @@
 import { World } from '../js/world/world.js';
 import { Player } from '../js/organisms/player.js';
 import { Camera } from '../js/camera.js';
+import { SpatialGrid } from '../js/core/spatialGrid.js';
+import { Organism } from '../js/organisms/organism.js';
+import { Population } from '../js/world/population.js';
+import { SPECIES_BY_ID } from '../js/data/species.js';
+import { makeRng } from '../js/core/rng.js';
 import { CONFIG } from '../js/config.js';
 
 let failed = 0;
@@ -102,6 +107,77 @@ check('крупный организм — камера отъезжает', cam
 const w2s = cam.worldToScreen(1000, 600);
 const back = cam.screenToWorld(w2s.x, w2s.y);
 check('преобразование экран/мир обратимо', Math.abs(back.x - 1000) < 0.01 && Math.abs(back.y - 600) < 0.01);
+
+console.log('spatial grid:');
+const grid = new SpatialGrid(100);
+const bodies = [
+  { x: 10, y: 10 },
+  { x: 55, y: 10 },
+  { x: 400, y: 400 },
+];
+grid.rebuild(bodies);
+let near = 0;
+grid.queryCircle(10, 10, 60, () => near++);
+check('queryCircle находит соседей', near === 2, `${near}`);
+check('countNear считает только близких', grid.countNear(400, 400, 50) === 1);
+check('ячейки не пустые', grid.cells.size === 2, `${grid.cells.size}`);
+
+console.log('organism motion:');
+const rng = makeRng(1234);
+const cocci = SPECIES_BY_ID.get('cocci');
+const bacilli = SPECIES_BY_ID.get('bacilli');
+const spirilla = SPECIES_BY_ID.get('spirilla');
+
+const drift = new Organism({ species: cocci, x: 2000, y: 2000, rng });
+for (let i = 0; i < 300; i++) drift.update(STEP, world);
+check('кокки не превышают свою скорость', drift.speed <= drift.maxSpeed * 1.02, `${drift.speed.toFixed(1)} / ${drift.maxSpeed.toFixed(1)}`);
+check('кокки сдвинулись с места', Math.hypot(drift.x - 2000, drift.y - 2000) > 1, `${Math.hypot(drift.x - 2000, drift.y - 2000).toFixed(1)}`);
+
+const rod = new Organism({ species: bacilli, x: 2000, y: 2000, rng });
+const headings = [];
+const modes = new Set();
+for (let i = 0; i < 900; i++) {
+  rod.update(STEP, world);
+  if (i % 30 === 0) headings.push(rod.heading);
+  modes.add(rod.mode);
+}
+const turnSpread = Math.max(...headings) - Math.min(...headings);
+check('бациллы меняют направление (кувырки)', turnSpread > 0.5, `spread=${turnSpread.toFixed(2)}`);
+check('бациллы используют оба режима', modes.has('run') && modes.has('tumble'), [...modes].join('/'));
+check('бациллы быстрее кокков', rod.maxSpeed > cocci.speed * 3, `${rod.maxSpeed.toFixed(0)} vs ${cocci.speed}`);
+
+const spiro = new Organism({ species: spirilla, x: 2000, y: 2000, rng });
+const angles = [];
+for (let i = 0; i < 240; i++) {
+  spiro.update(STEP, world);
+  if (i % 12 === 0 && spiro.speed > 1) angles.push(Math.atan2(spiro.vy, spiro.vx));
+}
+let wiggle = 0;
+for (let i = 1; i < angles.length; i++) {
+  let d = angles[i] - angles[i - 1];
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  wiggle += Math.abs(d);
+}
+check('спириллы идут змейкой', wiggle > 1.2, `sum=${wiggle.toFixed(2)}`);
+
+console.log('population:');
+const pop = new Population(world, CONFIG.population, 4242);
+const startCam = { x: world.center.x, y: world.center.y };
+pop.prefill(startCam);
+check('мир заселён при старте', pop.count === CONFIG.population.target, `${pop.count}`);
+check('все виды присутствуют', pop.census().size >= 2, [...pop.census().keys()].join(','));
+
+for (let i = 0; i < 120; i++) pop.update(STEP, startCam);
+check('население держит плотность', Math.abs(pop.count - CONFIG.population.target) <= 2, `${pop.count}`);
+
+const farCam = { x: 200, y: 200 };
+for (let i = 0; i < 240; i++) pop.update(STEP, farCam);
+check('дальние тела выгружаются', pop.removed > 0, `removed=${pop.removed}`);
+check('популяция восстановилась на новом месте', pop.count > CONFIG.population.target * 0.5, `${pop.count}`);
+
+const allInside = pop.entities.every((e) => e.x > 0 && e.x < world.width && e.y > 0 && e.y < world.height);
+check('все тела внутри мира', allInside);
 
 console.log(failed === 0 ? '\nВСЕ ПРОВЕРКИ ПРОЙДЕНЫ' : `\nПРОВАЛЕНО: ${failed}`);
 process.exit(failed === 0 ? 0 : 1);

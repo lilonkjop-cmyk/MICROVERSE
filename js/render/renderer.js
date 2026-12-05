@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { BackgroundRenderer } from './backgroundRenderer.js';
 import { CellRenderer } from './cellRenderer.js';
+import { BacteriaRenderer } from './bacteriaRenderer.js';
 
 /**
  * Сборка кадра: фон -> мир -> организм -> атмосферные оверлеи -> тач-UI.
@@ -12,6 +13,7 @@ export class Renderer {
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.bg = new BackgroundRenderer();
     this.cell = new CellRenderer();
+    this.bacteria = new BacteriaRenderer();
     this.w = 0;
     this.h = 0;
     this.dpr = 1;
@@ -30,9 +32,10 @@ export class Renderer {
     this.canvas.style.width = w + 'px';
     this.canvas.style.height = h + 'px';
     this.bg.resize(w, h, dpr);
+    this.bacteria.setDpr(dpr);
   }
 
-  render(world, player, camera, alpha, time, input) {
+  render(world, player, camera, alpha, time, input, population) {
     const ctx = this.ctx;
     const w = this.w;
     const h = this.h;
@@ -45,6 +48,7 @@ export class Renderer {
     ctx.save();
     camera.apply(ctx);
     this.bg.drawMotes(ctx, world, camera);
+    if (population) this.bacteria.draw(ctx, population.entities, time, camera.viewBounds(60));
     const pos = player.interpolated(alpha);
     this.cell.draw(ctx, player, pos.x, pos.y, time);
     ctx.restore();

@@ -44,6 +44,15 @@ export const CONFIG = {
     granuleCount: 46,
   },
 
+  population: {
+    target: 170,           // сколько тел держим вокруг игрока
+    spawnInner: 80,        // не спавним прямо на игроке
+    spawnOuter: 480,       // край видимой области ~410, дальше смысла нет
+    despawnRadius: 760,    // дальше — тело уходит из памяти
+    spawnPerFrame: 14,
+    gridCell: 160,         // ячейка пространственной сетки
+  },
+
   camera: {
     follow: 6.2,           // жёсткость следования
     zoomFollow: 2.9,

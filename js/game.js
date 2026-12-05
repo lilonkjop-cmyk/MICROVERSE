@@ -1,5 +1,6 @@
 import { World } from './world/world.js';
 import { Player } from './organisms/player.js';
+import { Population } from './world/population.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { Renderer } from './render/renderer.js';
@@ -32,12 +33,16 @@ export class Game {
     this.camera = new Camera();
     this.camera.snapTo(spawn.x, spawn.y);
 
+    this.population = new Population(this.world, CONFIG.population);
+    this.population.prefill(this.camera);
+
     this.renderer = new Renderer(canvas);
     this.input = new Input(canvas);
     this.hud = new Hud();
 
     this.time = 0;
     this.debug = false;
+    this.renderMs = 0;
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -76,11 +81,23 @@ export class Game {
 
     this.camera.update(dt, p);
     this.world.update(dt);
+    this.population.update(dt, this.camera);
     this.input.tick(dt);
   }
 
   render(alpha, now, fps) {
-    this.renderer.render(this.world, this.player, this.camera, alpha, this.time, this.input);
+    const t0 = performance.now();
+    this.renderer.render(
+      this.world,
+      this.player,
+      this.camera,
+      alpha,
+      this.time,
+      this.input,
+      this.population
+    );
+    const ms = performance.now() - t0;
+    this.renderMs = this.renderMs ? this.renderMs + (ms - this.renderMs) * 0.15 : ms;
     this.hud.update(this, fps);
   }
 }
