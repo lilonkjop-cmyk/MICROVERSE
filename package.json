@@ -1,0 +1,10 @@
+{
+  "name": "microverse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MICROVERSE — браузерная игра о микроскопической экосистеме",
+  "scripts": {
+    "start": "node tools/serve.mjs"
+  }
+}

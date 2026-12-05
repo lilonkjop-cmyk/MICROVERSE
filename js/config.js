@@ -1,0 +1,69 @@
+/**
+ * MICROVERSE — центральная конфигурация.
+ *
+ * Все «магические числа» живут здесь, чтобы баланс можно было править
+ * в одном месте, не трогая логику систем.
+ */
+
+export const CONFIG = {
+  world: {
+    width: 6000,
+    height: 6000,
+    seed: 20260105,
+    margin: 320,          // мягкая граница: за неё организм выталкивает течение
+    patchCount: 16,       // органические микрозоны
+    moteCount: 2600,      // взвесь в воде
+    debrisCount: 900,     // хлопья органики
+  },
+
+  player: {
+    startRadius: 26,
+    minRadius: 14,
+    maxRadius: 190,
+
+    // Физика: разгон и вязкое сопротивление среды.
+    accel: 1180,
+    drag: 2.7,
+    baseSpeed: 238,
+    boostMul: 1.72,
+    boostAccelMul: 1.9,
+    boostLerp: 6.5,
+
+    // Форма мембраны.
+    membranePoints: 56,
+    harmonics: [
+      { amp: 0.062, freq: 2, speed: 0.42 },
+      { amp: 0.041, freq: 3, speed: -0.61 },
+      { amp: 0.026, freq: 5, speed: 0.88 },
+      { amp: 0.015, freq: 7, speed: -1.27 },
+    ],
+    pseudopodAmount: 0.34,  // насколько вытягивается отросток по ходу движения
+    pseudopodSharpness: 5.5,
+
+    vacuoleCount: 5,
+    granuleCount: 46,
+  },
+
+  camera: {
+    follow: 6.2,           // жёсткость следования
+    zoomFollow: 2.9,
+    baseZoom: 1.75,
+    refRadius: 30,         // радиус, при котором зум = baseZoom
+    zoomPower: 0.34,
+    zoomMin: 0.62,
+    zoomMax: 2.1,
+    lead: 0.30,            // насколько камера смотрит вперёд по движению
+    maxLead: 130,
+    shakeDecay: 7.5,
+  },
+
+  sim: {
+    step: 1 / 60,
+    maxSteps: 5,
+  },
+
+  render: {
+    maxDpr: 2,
+    moteAlpha: 0.9,
+  },
+};

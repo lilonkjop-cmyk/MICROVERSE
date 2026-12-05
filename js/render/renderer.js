@@ -1,0 +1,100 @@
+import { CONFIG } from '../config.js';
+import { BackgroundRenderer } from './backgroundRenderer.js';
+import { CellRenderer } from './cellRenderer.js';
+
+/**
+ * Сборка кадра: фон -> мир -> организм -> атмосферные оверлеи -> тач-UI.
+ * Рендер не знает ничего о физике; он получает готовое состояние.
+ */
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.bg = new BackgroundRenderer();
+    this.cell = new CellRenderer();
+    this.w = 0;
+    this.h = 0;
+    this.dpr = 1;
+    this.resize();
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.render.maxDpr);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.w = w;
+    this.h = h;
+    this.dpr = dpr;
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
+    this.canvas.style.width = w + 'px';
+    this.canvas.style.height = h + 'px';
+    this.bg.resize(w, h, dpr);
+  }
+
+  render(world, player, camera, alpha, time, input) {
+    const ctx = this.ctx;
+    const w = this.w;
+    const h = this.h;
+
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    this.bg.draw(ctx, camera, world, time);
+
+    ctx.save();
+    camera.apply(ctx);
+    this.bg.drawMotes(ctx, world, camera);
+    const pos = player.interpolated(alpha);
+    this.cell.draw(ctx, player, pos.x, pos.y, time);
+    ctx.restore();
+
+    this.bg.drawVignette(ctx, w, h);
+    this._drawTouchUi(ctx, input);
+  }
+
+  _drawTouchUi(ctx, input) {
+    if (!input) return;
+    const ui = input.touchUi();
+    if (!ui.visible) return;
+    const s = ui.stick;
+
+    if (s.active) {
+      const r = s.r;
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.arc(s.ox, s.oy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(180,255,225,0.7)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(s.ox + s.dx * r, s.oy + s.dy * r, r * 0.36, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(150,245,205,0.22)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(200,255,232,0.8)';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const b = ui.boost;
+    ctx.save();
+    ctx.globalAlpha = b.held ? 0.55 : 0.3;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(110,235,190,0.18)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(190,255,228,0.75)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.globalAlpha = b.held ? 0.95 : 0.6;
+    ctx.fillStyle = 'rgba(225,255,240,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(b.x - b.r * 0.18, b.y - b.r * 0.3);
+    ctx.lineTo(b.x + b.r * 0.26, b.y);
+    ctx.lineTo(b.x - b.r * 0.18, b.y + b.r * 0.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}

@@ -1,0 +1,86 @@
+import { World } from './world/world.js';
+import { Player } from './organisms/player.js';
+import { Camera } from './camera.js';
+import { Input } from './input.js';
+import { Renderer } from './render/renderer.js';
+import { Hud } from './ui/hud.js';
+import { clamp } from './core/math.js';
+import { CONFIG } from './config.js';
+
+/**
+ * Сборка игры: мир + организм + камера + ввод + рендер.
+ * Логика шага отделена от отрисовки, чтобы позже добавить сюда системы
+ * питания, ИИ и экосистемы без переписывания цикла.
+ */
+export class Game {
+  constructor(canvas) {
+    this.world = new World();
+    this.world.update(0);
+
+    const spawn = {
+      x: this.world.width * 0.5,
+      y: this.world.height * 0.5,
+    };
+
+    this.player = new Player({
+      x: spawn.x,
+      y: spawn.y,
+      radius: CONFIG.player.startRadius,
+      seed: 4242,
+    });
+
+    this.camera = new Camera();
+    this.camera.snapTo(spawn.x, spawn.y);
+
+    this.renderer = new Renderer(canvas);
+    this.input = new Input(canvas);
+    this.hud = new Hud();
+
+    this.time = 0;
+    this.debug = false;
+
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+
+    this.input.onPress('F1', () => {
+      this.debug = !this.debug;
+      this.hud.setDebug(this.debug);
+    });
+    this.input.onPress('BracketLeft', () => this._scaleRadius(0.88));
+    this.input.onPress('BracketRight', () => this._scaleRadius(1.14));
+  }
+
+  resize() {
+    this.renderer.resize();
+    this.camera.resize(this.renderer.w, this.renderer.h);
+    this.input.resize(this.renderer.w, this.renderer.h);
+  }
+
+  /** Отладочный рост: проверяем, что зум и форма честно реагируют на размер. */
+  _scaleRadius(k) {
+    const cfg = CONFIG.player;
+    this.player.radius = clamp(this.player.radius * k, cfg.minRadius, cfg.maxRadius);
+  }
+
+  step(dt) {
+    this.time += dt;
+    const p = this.player;
+
+    const screen = this.camera.worldToScreen(p.x, p.y);
+    const intent = this.input.intent(screen.x, screen.y);
+
+    p.update(dt, intent);
+    this.world.contain(p, dt);
+    p.x = clamp(p.x, 6, this.world.width - 6);
+    p.y = clamp(p.y, 6, this.world.height - 6);
+
+    this.camera.update(dt, p);
+    this.world.update(dt);
+    this.input.tick(dt);
+  }
+
+  render(alpha, now, fps) {
+    this.renderer.render(this.world, this.player, this.camera, alpha, this.time, this.input);
+    this.hud.update(this, fps);
+  }
+}
