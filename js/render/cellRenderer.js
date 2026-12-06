@@ -1,5 +1,16 @@
 import { TAU, traceClosedSpline } from '../core/math.js';
 
+const smooth = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const angleDiff = (a, b) => {
+  let d = (a - b) % TAU;
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  return d;
+};
+
 /**
  * Отрисовка живой клетки.
  *
@@ -34,9 +45,33 @@ export class CellRenderer {
     return cv;
   }
 
+  _wrapCapture(pts, player, radius) {
+    const cap = player.capture;
+    if (!cap.active || !cap.target || cap.food || !(cap.progress > 0)) return;
+    const tx = cap.targetX - player.x;
+    const ty = cap.targetY - player.y;
+    const distance = Math.hypot(tx, ty);
+    if (distance < 0.5) return;
+    const angle = Math.atan2(ty, tx);
+    const preyRadius = cap.targetR || 4;
+    const extension = smooth(0, 0.3, cap.progress);
+    const protrusion = Math.min(radius * 2.2, Math.max(0, distance + preyRadius * 1.4 - radius)) * extension;
+    if (protrusion < 0.05) return;
+    const spread = Math.min(0.8, Math.max(0.22, Math.atan2(preyRadius * 1.6 + radius * 0.22, Math.max(distance, radius * 0.7)) * 0.8));
+    for (const point of pts) {
+      const delta = angleDiff(point.a, angle) / spread;
+      const weight = Math.exp(-delta * delta);
+      if (weight < 0.01) continue;
+      const length = Math.hypot(point.x, point.y) || 1;
+      point.x *= 1 + (protrusion * weight) / length;
+      point.y *= 1 + (protrusion * weight) / length;
+    }
+  }
+
   draw(ctx, player, x, y, time) {
     const R = player.radius;
     const pts = player.outline(time);
+    this._wrapCapture(pts, player, R);
     const pulse = 0.5 + 0.5 * Math.sin(time * 1.9 + 0.7);
 
     ctx.save();
@@ -169,37 +204,6 @@ export class CellRenderer {
     ctx.fill();
 
     ctx.restore();
-
-    // 8. Псевдоподии захвата: два мягких отростка обхватывают добычу.
-    if (player.capture?.active && player.capture.target) {
-      const tx = player.capture.targetX - player.x;
-      const ty = player.capture.targetY - player.y;
-      const dist = Math.hypot(tx, ty);
-      if (dist > 1) {
-        const a = Math.atan2(ty, tx);
-        const reach = Math.min(dist, R * (1.25 + player.capture.progress * 2.6));
-        const spread = 0.38 + 0.22 * Math.sin(player.capture.phase);
-        ctx.save();
-        ctx.lineCap = 'round';
-        for (const side of [-1, 1]) {
-          const startA = a + side * spread;
-          const sx = Math.cos(startA) * R * 0.78;
-          const sy = Math.sin(startA) * R * 0.78;
-          const ex = Math.cos(a) * reach + Math.cos(a + side * 0.24) * R * 0.18;
-          const ey = Math.sin(a) * reach + Math.sin(a + side * 0.24) * R * 0.18;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.quadraticCurveTo(Math.cos(a + side * 0.5) * R * 1.5, Math.sin(a + side * 0.5) * R * 1.5, ex, ey);
-          ctx.strokeStyle = 'rgba(175,255,218,0.22)';
-          ctx.lineWidth = Math.max(4, R * 0.22);
-          ctx.stroke();
-          ctx.strokeStyle = 'rgba(220,255,235,0.62)';
-          ctx.lineWidth = Math.max(1.5, R * 0.07);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
 
     // 9. Мембрана: тонкая светлая линия + мягкое свечение вокруг.
     traceClosedSpline(ctx, pts);
