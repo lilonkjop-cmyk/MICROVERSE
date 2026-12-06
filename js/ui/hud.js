@@ -1,3 +1,5 @@
+import { EVOLUTION_BRANCHES } from '../systems/evolution.js';
+
 /**
  * HUD на DOM, а не на canvas: текст остаётся резким на любом DPR,
  * а игровой холст не тратит кадр на набор текста.
@@ -9,8 +11,44 @@ export class Hud {
     this.stageEl = document.getElementById('stage');
     this.zoneEl = document.getElementById('zone');
     this.debugEl = document.getElementById('debug');
+    this.evolutionPanel = document.getElementById('evolution-panel');
+    this.evolutionContent = document.getElementById('evolution-content');
+    this.evolutionPoints = document.getElementById('evolution-points');
+    this.evolutionOpen = document.getElementById('evolution-open');
+    this.evolutionOpen.addEventListener('click', () => this.toggleEvolution());
+    document.getElementById('evolution-close').addEventListener('click', () => this.toggleEvolution());
+    this.evolutionContent.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-upgrade]');
+      if (!button || !this.game) return;
+      this.game.evolution.purchase(button.dataset.upgrade);
+      this._renderEvolution();
+    });
     this.acc = 0;
     this.debug = false;
+  }
+
+  toggleEvolution() {
+    this.evolutionPanel.hidden = !this.evolutionPanel.hidden;
+    if (!this.evolutionPanel.hidden) this._renderEvolution();
+  }
+
+  _renderEvolution() {
+    const evolution = this.game?.evolution;
+    if (!evolution) return;
+    this.evolutionPoints.textContent = evolution.points;
+    this.evolutionContent.innerHTML = EVOLUTION_BRANCHES.map((branch) => {
+      const cards = branch.upgrades.map((upgrade, index) => {
+        const owned = evolution.has(upgrade.id);
+        const previous = index === 0 || evolution.has(branch.upgrades[index - 1].id);
+        const enabled = !owned && previous && evolution.points >= upgrade.cost;
+        const label = owned ? 'Открыто' : !previous ? 'Сначала предыдущий уровень' : `Открыть · ${upgrade.cost} очк.`;
+        return `<article class="upgrade ${owned ? 'owned' : ''}">
+          <div><b>${upgrade.name}</b><p>${upgrade.desc}</p></div>
+          <button type="button" data-upgrade="${upgrade.id}" ${enabled ? '' : 'disabled'}>${label}</button>
+        </article>`;
+      }).join('');
+      return `<section class="evolution-branch"><h3>${branch.name}</h3>${cards}</section>`;
+    }).join('');
   }
 
   setDebug(on) {
@@ -19,6 +57,9 @@ export class Hud {
   }
 
   update(game, fps) {
+    this.game = game;
+    this.evolutionPoints.textContent = game.evolution.points;
+    if (!this.evolutionPanel.hidden) this._renderEvolution();
     // Обновляем не чаще 8 раз в секунду — этого достаточно и дёшево.
     this.acc += 1 / Math.max(1, fps || 60);
     if (this.acc < 0.125) return;
@@ -31,6 +72,7 @@ export class Hud {
     this.stageEl.textContent = stage;
     this.statsEl.innerHTML =
       `<span class="stat"><b>${p.mass.toFixed(2)}</b><i>масса</i></span>` +
+      `<span class="stat"><b>${game.evolution.points}</b><i>эволюция</i></span>` +
       `<span class="stat"><b>${Math.round(p.energy)}%</b><i>энергия</i></span>` +
       `<span class="stat"><b>${Math.round(p.radius * 2)}</b><i>мкм</i></span>` +
       `<span class="stat"><b>${Math.round(speed)}</b><i>скорость</i></span>` +
