@@ -319,6 +319,16 @@ for (let i = 0; i < 8; i++) {
 const crowdedBreeder = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0, reproductionEnergy: 80, minimumReproductionAge: 10, maxPopulation: 20 });
 crowdedBreeder.update(STEP, crowdedPop, crowdedWorld);
 check('перенаселённый участок сдерживает новое размножение', crowdedPop.entities.length === 9 && crowdedBreeder.stats.births === 0);
+const speciesCapWorld = new World(); const speciesCapPop = new Population(speciesCapWorld, CONFIG.population, 609);
+for (let i = 0; i < 6; i++) {
+  const rareHunter = new Organism({ species: SPECIES_BY_ID.get('predatoryCoccus'), x: 1000 + i * 180, y: 1000, rng });
+  rareHunter.id = 7200 + i; rareHunter.age = 40; rareHunter.energy = 99; rareHunter.reproductionClock = 0;
+  speciesCapPop.entities.push(rareHunter);
+}
+const speciesCapEco = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0, reproductionEnergy: 80, minimumReproductionAge: 10, maxPopulation: 20 });
+speciesCapEco.update(STEP, speciesCapPop, speciesCapWorld);
+check('редкие хищники не размножаются сверх видового лимита', speciesCapPop.entities.length === 6 && speciesCapEco.stats.births === 0);
+
 console.log('organism AI:');
 const ai = new OrganismAI(CONFIG.ai);
 const aiSmall = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2200, y: 2200, rng });
