@@ -15,6 +15,7 @@ import { CollisionSystem } from '../js/systems/collisions.js';
 import { OrganismAI } from '../js/systems/organismAI.js';
 import { FeedingSystem } from '../js/systems/feeding.js';
 import { EcosystemSystem } from '../js/systems/ecosystem.js';
+import { Game } from '../js/game.js';
 import { SPECIES, SPECIES_BY_ID, speciesForZone } from '../js/data/species.js';
 import { makeRng } from '../js/core/rng.js';
 import { CONFIG } from '../js/config.js';
@@ -523,6 +524,42 @@ for (let i = 0; i < 18; i++) forcedSystem.update(STEP, forcedPlayer, forcedPop, 
 check('прерывание извне отменяет незавершённый захват', forcedSystem.interrupt(forcedPlayer) && forcedSystem.progress === 0 && forcedPop.entities.length === 1);
 check('после внешнего прерывания отростки захвата скрыты', forcedPlayer.capture.active === false);
 
+
+
+console.log('game loop integration:');
+const loopEvents = [];
+const loopPlayer = { x: 100, y: 120, update: () => loopEvents.push('player') };
+const loopWorld = { contain: () => loopEvents.push('contain'), update: () => loopEvents.push('world') };
+const loopCamera = {
+  worldToScreen: () => ({ x: 0, y: 0 }),
+  update: () => loopEvents.push('camera'),
+};
+const loopPopulation = { update: () => loopEvents.push('population') };
+const loopAI = { update: () => loopEvents.push('ai') };
+const loopEcosystem = {
+  update: (dt, population, worldRef) => {
+    check('игровой цикл передаёт экосистеме dt, популяцию и мир',
+      dt === STEP && population === loopPopulation && worldRef === loopWorld);
+    loopEvents.push('ecosystem');
+  },
+};
+const loopGame = {
+  time: 0, player: loopPlayer, world: loopWorld, camera: loopCamera,
+  input: {
+    intent: () => ({ capture: false }),
+    tick: () => loopEvents.push('input'),
+  },
+  population: loopPopulation, organismAI: loopAI, ecosystem: loopEcosystem,
+  collisions: { resolve: () => loopEvents.push('collisions') },
+  feeding: { update: () => loopEvents.push('feeding') },
+};
+Game.prototype.step.call(loopGame, STEP);
+check('автономная экосистема вызывается после ИИ и до столкновений',
+  loopEvents.indexOf('ai') < loopEvents.indexOf('ecosystem') &&
+  loopEvents.indexOf('ecosystem') < loopEvents.indexOf('collisions'),
+  loopEvents.join(' → '));
+check('игровой цикл доходит до питания игрока и ввода',
+  loopEvents.includes('feeding') && loopEvents.at(-1) === 'input');
 
 console.log('long-running ecosystem:');
 const longWorld = new World();
