@@ -49,13 +49,13 @@ export class SurvivalSystem {
       const dx = player.x - organism.x;
       const dy = player.y - organism.y;
       const reach = player.radius + organism.radius + 4;
-      if (!organism.attachedHost && dx * dx + dy * dy <= reach * reach) {
-        organism.attachedHost = player;
+      if (!organism.playerAttached && !organism.attachedHost && dx * dx + dy * dy <= reach * reach) {
+        organism.playerAttached = true;
         organism.parasiteAngle = Math.atan2(organism.y - player.y, organism.x - player.x);
         organism.parasiteClock = 0;
         this._damage(player, this.cfg.parasiteDamage, 'parasiteHits');
       }
-      if (organism.attachedHost === player) {
+      if (organism.playerAttached) {
         const angle = organism.parasiteAngle || 0;
         const offset = player.radius + organism.radius * 0.55;
         organism.x = player.x + Math.cos(angle) * offset;
