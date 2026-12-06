@@ -181,7 +181,8 @@ check('нить не разгоняется', filament.speed <= filament.maxSpee
 const cyano = new Organism({ species: SPECIES_BY_ID.get('cyanobacteria'), x: 2000, y: 2000, rng });
 check('цианобактерия — короткая цепочка', cyano.segments >= 4 && cyano.segments <= 8, `${cyano.segments}`);
 
-check('в каталоге восемь видов', SPECIES.length === 8, `${SPECIES.length}`);
+check('в каталоге десять видов', SPECIES.length === 10, `${SPECIES.length}`);
+check('добавлены простейшие с отдельными силуэтами', SPECIES_BY_ID.get('predatoryCiliate').morph === 'ciliate' && SPECIES_BY_ID.get('predatoryCoccus').morph === 'amoeboid');
 const colonySpecies = [SPECIES_BY_ID.get('colonialCocci'), SPECIES_BY_ID.get('filamentous')];
 check('колониальные виды живут в колониях', colonySpecies.every((s) => s.zones.includes('colony')));
 
