@@ -541,7 +541,7 @@ check('улучшение нельзя купить без нужного кол
 evolution.awardFood(24, 8);
 check('первое улучшение открывается после накопления очков', evolution.purchase('move_speed').ok && evolution.has('move_speed'));
 check('улучшения второго уровня закрыты до первого уровня ветки',
-  evolution.purchase('move_accel').reason === 'prerequisite');
+  evolution.purchase('move_boost').reason === 'prerequisite');
 evolution.awardFood(40, 20);
 check('улучшение скорости меняет фактический параметр игрока', evoPlayer.evolution.speed === 1.12);
 check('улучшение размера добычи меняет ограничение захвата',
