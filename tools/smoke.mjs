@@ -405,6 +405,23 @@ const largeFilterPop = { entities: [largeFilterFeeder, largeFilterPrey], grid: n
 new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0 }).update(STEP, largeFilterPop, filterWorld);
 check('вортицелла не пытается фильтровать слишком крупное простейшее', largeFilterPop.entities.length === 2);
 
+console.log('food web coverage:');
+for (const [hunterId, preyId] of [
+  ['aggressiveBacillus', 'cocci'],
+  ['predatorySpirilla', 'bacilli'],
+  ['predatoryCiliate', 'cyanobacteria'],
+  ['predatoryCoccus', 'predatoryCiliate'],
+]) {
+  const hunterBody = new Organism({ species: SPECIES_BY_ID.get(hunterId), x: 2800, y: 2800, rng });
+  const preyBody = new Organism({ species: SPECIES_BY_ID.get(preyId), x: 2840, y: 2800, rng });
+  hunterBody.id = 1400 + SPECIES.findIndex((s) => s.id === hunterId);
+  preyBody.id = 1500 + SPECIES.findIndex((s) => s.id === preyId);
+  hunterBody.fade = preyBody.fade = 1;
+  const pairPop = { entities: [hunterBody, preyBody], grid: new SpatialGrid(160) };
+  pairPop.grid.rebuild(pairPop.entities);
+  new OrganismAI({ ...CONFIG.ai, senseRadius: 180 }).update(STEP, pairPop, { x: 5000, y: 5000, radius: 26 }, { debris: [], zoneAt: () => null });
+  check(`${hunterId} выбирает подходящую добычу ${preyId}`, hunterBody.aiState === 'hunt' && hunterBody.huntTarget === preyBody, hunterBody.aiState);
+}
 console.log('species behavior profiles:');
 const profileIds = ['cocci', 'bacilli', 'spirilla', 'colonialCocci', 'filamentous', 'cyanobacteria'];
 check('у всех шести видов есть профиль поведения', profileIds.every((id) => !!SPECIES_BY_ID.get(id).behavior), profileIds.filter((id) => !SPECIES_BY_ID.get(id).behavior).join(','));
