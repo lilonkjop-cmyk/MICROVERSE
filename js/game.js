@@ -117,6 +117,9 @@ export class Game {
     this.evolution = new EvolutionSystem(this.player, this.feeding, CONFIG);
     this.feeding.onDigested = (reward) => this.evolution.awardFood(reward.energy, reward.mass);
     this.survival = new SurvivalSystem(CONFIG.survival);
+    for (const organism of this.population.entities) {
+      if (organism.playerAttached) { organism.playerAttached = false; organism.parasiteClock = 0; }
+    }
     this.hud.evolutionSignature = null;
     this.hud.hideGameOver();
   }
