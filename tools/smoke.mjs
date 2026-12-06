@@ -372,6 +372,23 @@ new OrganismAI({ ...CONFIG.ai, senseRadius: 180 }).update(STEP, dangerPop, { x: 
 check('паразит избегает слишком крупного хищника', parasite.aiState === 'flee', parasite.aiState);
 
 
+const filterWorld = new World();
+const filterFeeder = new Organism({ species: SPECIES_BY_ID.get('vorticella'), x: 4100, y: 4100, rng });
+filterFeeder.id = 1301; filterFeeder.fade = 1; filterFeeder.energy = 10; filterFeeder.filterClock = 0;
+const filterPrey = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 4118, y: 4100, rng });
+filterPrey.id = 1302; filterPrey.fade = 1;
+const filterPop = { entities: [filterFeeder, filterPrey], grid: new SpatialGrid(160) };
+filterPop.grid.rebuild(filterPop.entities);
+const anchorX = filterFeeder.anchorX; const anchorY = filterFeeder.anchorY;
+filterFeeder.update(0.5, filterWorld);
+check('вортицелла остаётся закреплённой на месте', Math.hypot(filterFeeder.anchorX - anchorX, filterFeeder.anchorY - anchorY) < 0.001);
+check('вортицелла имеет стебелёк с фиксированной точкой крепления', Number.isFinite(filterFeeder.x) && Number.isFinite(filterFeeder.y) && Math.hypot(filterFeeder.x - anchorX, filterFeeder.y - anchorY) > 0);
+const filterSystem = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0 });
+filterSystem.update(STEP, filterPop, filterWorld);
+check('вортицелла фильтрует мелкую бактерию', filterPop.entities.length === 1 && filterPop.entities[0] === filterFeeder);
+check('после фильтрации вортицелла получает энергию', filterFeeder.energy > 10);
+check('вортицелла не фильтрует крупную добычу по размеру', filterFeeder.radius > SPECIES_BY_ID.get('predatoryCiliate').radius * 0.5);
+
 console.log('species behavior profiles:');
 const profileIds = ['cocci', 'bacilli', 'spirilla', 'colonialCocci', 'filamentous', 'cyanobacteria'];
 check('у всех шести видов есть профиль поведения', profileIds.every((id) => !!SPECIES_BY_ID.get(id).behavior), profileIds.filter((id) => !SPECIES_BY_ID.get(id).behavior).join(','));
