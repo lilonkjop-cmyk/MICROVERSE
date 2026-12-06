@@ -6,6 +6,7 @@ import { OrganismAI } from './systems/organismAI.js';
 import { FeedingSystem } from './systems/feeding.js';
 import { EcosystemSystem } from './systems/ecosystem.js';
 import { EvolutionSystem } from './systems/evolution.js';
+import { SurvivalSystem } from './systems/survival.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { Renderer } from './render/renderer.js';
@@ -46,6 +47,7 @@ export class Game {
     this.evolution = new EvolutionSystem(this.player, this.feeding, CONFIG);
     this.feeding.onDigested = (reward) => this.evolution.awardFood(reward.energy, reward.mass);
     this.ecosystem = new EcosystemSystem(CONFIG.ecosystem);
+    this.survival = new SurvivalSystem(CONFIG.survival);
 
     this.renderer = new Renderer(canvas);
     this.input = new Input(canvas);
@@ -59,6 +61,7 @@ export class Game {
     window.addEventListener('resize', () => this.resize());
 
     this.input.onPress('KeyU', () => this.hud.toggleEvolution());
+    this.hud.onRestart = () => this.restart();
     this.input.onPress('F1', () => {
       this.debug = !this.debug;
       this.hud.setDebug(this.debug);
@@ -80,6 +83,7 @@ export class Game {
   }
 
   step(dt) {
+    if (this.player.dead) return;
     this.time += dt;
     const p = this.player;
 
@@ -97,10 +101,23 @@ export class Game {
     // ИИ задаёт цели, экосистема выполняет автономные действия, затем
     // столкновения работают уже с актуальным составом популяции.
     this.ecosystem.update(dt, this.population, this.world);
+    this.survival.update(dt, this.player, this.population, this.world, this.feeding);
+    if (this.player.dead) return;
     this.collisions.resolve(this.population, this.player, this.world);
     this.feeding.update(dt, this.player, this.population, this.world, intent.capture);
     this.camera.update(dt, p);
     this.input.tick(dt);
+  }
+
+  restart() {
+    const spawn = this.world.center;
+    this.player = new Player({ x: spawn.x, y: spawn.y, radius: CONFIG.player.startRadius, seed: 4242 });
+    this.camera.snapTo(spawn.x, spawn.y);
+    this.feeding = new FeedingSystem({ ...CONFIG.feeding });
+    this.evolution = new EvolutionSystem(this.player, this.feeding, CONFIG);
+    this.feeding.onDigested = (reward) => this.evolution.awardFood(reward.energy, reward.mass);
+    this.survival = new SurvivalSystem(CONFIG.survival);
+    this.hud.hideGameOver();
   }
 
   render(alpha, now, fps) {
@@ -118,5 +135,6 @@ export class Game {
     const ms = performance.now() - t0;
     this.renderMs = this.renderMs ? this.renderMs + (ms - this.renderMs) * 0.15 : ms;
     this.hud.update(this, fps);
+    if (this.player.dead) this.hud.showGameOver();
   }
 }
