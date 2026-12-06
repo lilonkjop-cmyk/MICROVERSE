@@ -31,6 +31,7 @@ export const SPECIES = [
       granule: [226, 255, 236],
     },
     motion: { wander: 0.85, jitter: 9, accel: 16, drag: 1.7 },
+    behavior: { forage: 0.82, threat: 1.08, crowd: 0.82, zone: 0.9, group: 0.12, steering: 0.48, think: 1.12, zones: { organic: 1.2, colony: 1.18, biofilm: 1.15 } },
     note: 'Мелкие круглые клетки. Держатся скоплениями, почти не плавают сами.',
   },
   {
@@ -51,6 +52,7 @@ export const SPECIES = [
       granule: [234, 252, 208],
     },
     motion: { run: [0.7, 2.1], tumble: [0.1, 0.24], turnRate: 6, sway: 0.5 },
+    behavior: { forage: 1.25, threat: 1.0, crowd: 0.72, zone: 0.95, group: 0.04, steering: 0.86, think: 0.9, zones: { organic: 1.3, biofilm: 1.18, open: 0.85 } },
     note: 'Палочки. Плывут рывками и меняют направление кувырком.',
   },
   {
@@ -71,6 +73,7 @@ export const SPECIES = [
       granule: [216, 238, 250],
     },
     motion: { turnRate: 0.75, wave: 7.5, waveAmp: 0.75 },
+    behavior: { forage: 0.78, threat: 0.92, crowd: 0.42, zone: 0.55, group: 0, steering: 0.72, think: 0.78, zones: { open: 1.25, deep: 1.12, mineral: 1.08 } },
     note: 'Спиралевидные, быстрые. Идут змейкой и почти не стоят на месте.',
   },
   {
@@ -91,6 +94,7 @@ export const SPECIES = [
       granule: [224, 255, 230],
     },
     motion: { wander: 0.5, jitter: 5, accel: 9, drag: 1.9 },
+    behavior: { forage: 0.92, threat: 0.68, crowd: 0.48, zone: 1.28, group: 1.35, steering: 0.42, think: 1.22, zones: { colony: 1.45, biofilm: 1.25, organic: 1.18 } },
     note: 'Скопление клеток, которое держится вместе и медленно дрейфует как одно тело.',
   },
   {
@@ -111,6 +115,7 @@ export const SPECIES = [
       granule: [228, 240, 196],
     },
     motion: { wander: 0.35, turn: 0.22 },
+    behavior: { forage: 0.58, threat: 0.72, crowd: 0.28, zone: 1.18, group: 0.35, steering: 0.24, think: 1.45, zones: { biofilm: 1.5, mineral: 1.2, colony: 1.12 } },
     note: 'Длинные цепочки. Почти не плавают, качаются в воде и служат укрытием.',
   },
   {
@@ -131,6 +136,7 @@ export const SPECIES = [
       granule: [216, 255, 248],
     },
     motion: { wander: 0.75, jitter: 7, accel: 11, drag: 1.8 },
+    behavior: { forage: 0.62, threat: 0.78, crowd: 0.45, zone: 0.82, group: 0.72, steering: 0.34, think: 1.28, zones: { open: 1.25, mineral: 1.08, deep: 0.35 } },
     note: 'Короткие цепочки фотосинтетиков. Светятся слабее остальных, но зеленее.',
   },
 ];
