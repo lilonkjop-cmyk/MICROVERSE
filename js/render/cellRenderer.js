@@ -122,7 +122,31 @@ export class CellRenderer {
       ctx.fill();
     }
 
-    // 7. Ядро.
+    // 7. Перевариваемая добыча внутри формирующейся пищеварительной вакуоли.
+    if (player.capture?.active && player.capture.food) {
+      const food = player.capture.food;
+      const digest = player.capture.digestProgress || 0;
+      const angle = Math.atan2(player.capture.targetY - player.y, player.capture.targetX - player.x);
+      const orbit = R * (0.18 + digest * 0.12);
+      const fx = Math.cos(angle) * orbit;
+      const fy = Math.sin(angle) * orbit;
+      const fr = Math.max(1.2, Math.min(R * 0.22, food.radius * 0.48) * (1 - digest * 0.58));
+      ctx.beginPath();
+      ctx.arc(fx, fy, fr * (1.18 + 0.06 * Math.sin(time * 4)), 0, TAU);
+      ctx.fillStyle = 'rgba(220,255,235,0.12)';
+      ctx.fill();
+      ctx.lineWidth = Math.max(0.8, R * 0.025);
+      ctx.strokeStyle = 'rgba(220,255,238,0.32)';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(fx, fy, fr, 0, TAU);
+      ctx.fillStyle = food.color;
+      ctx.globalAlpha = 1 - digest * 0.5;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // 8. Ядро.
     const nx = player.nucleus.ox + Math.cos(time * 0.24 + player.nucleus.angle) * R * 0.04;
     const ny = player.nucleus.oy + Math.sin(time * 0.31 + player.nucleus.angle) * R * 0.04;
     const nr = R * 0.30;
