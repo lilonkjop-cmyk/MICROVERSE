@@ -545,12 +545,29 @@ check('улучшения второго уровня закрыты до пер
 evolution.awardFood(40, 20);
 check('улучшение скорости меняет фактический параметр игрока', evoPlayer.evolution.speed === 1.12);
 check('улучшение размера добычи меняет ограничение захвата',
-  evolution.purchase('feed_size').reason === 'prerequisite' && evoFeeding.cfg.maxPreyRatio === 0.9);
+  evolution.purchase('feed_size').reason === 'prerequisite' && evoFeeding.cfg.maxPreyRatio === 0.8);
 evolution.purchase('move_accel');
 check('ускорение влияет на реальную физику', evoPlayer.evolution.accel === 1.18);
 evolution.purchase('move_boost');
 check('ветка движения подключает усиленный и экономичный импульс',
   evoPlayer.evolution.boost === 1.2 && evoPlayer.evolution.boostEfficiency === 1.5);
+for (const id of ['feed_capture', 'feed_digest', 'feed_size', 'defense_mass', 'defense_energy', 'defense_metabolism', 'sense_range', 'sense_food', 'sense_threat']) {
+  const branch = EVOLUTION_BRANCHES.find((b) => b.upgrades.some((u) => u.id === id));
+  const idx = branch.upgrades.findIndex((u) => u.id === id);
+  if (idx > 0 && !evolution.has(branch.upgrades[idx - 1].id)) evolution.unlocked.add(branch.upgrades[idx - 1].id);
+  evolution.points += 20;
+  check(`улучшение ${id} успешно приобретается`, evolution.purchase(id).ok);
+}
+check('питание меняет скорость захвата и пищевую ценность',
+  evoFeeding.cfg.captureTime < CONFIG.feeding.captureTime &&
+  evoPlayer.evolution.digestEnergy === 1.2 &&
+  evoFeeding.cfg.maxPreyRatio === 0.9);
+check('защита влияет на массу столкновения, резерв и расход энергии',
+  evoPlayer.evolution.collisionMass === 1.8 &&
+  evoPlayer.maxEnergy === 125 && evoPlayer.evolution.metabolism === 0.65);
+check('восприятие расширяет обзор и включает сигналы пищи/угроз',
+  evoPlayer.evolution.senseRange === 1.5 &&
+  evoPlayer.evolution.senseFood && evoPlayer.evolution.senseThreat);
 
 console.log('game loop integration:');
 const loopEvents = [];
