@@ -195,7 +195,7 @@ export const SPECIES = [
     density: 0.075,
     zones: ['open', 'organic', 'biofilm', 'mineral'],
     diet: ['cocci', 'cyanobacteria'],
-    preySizeRatio: 0.62,
+    preySizeRatio: 0.92,
     palette: {
       hull: [248, 188, 142],
       rim: [232, 124, 86],
