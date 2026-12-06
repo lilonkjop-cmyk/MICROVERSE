@@ -103,7 +103,7 @@ export class World {
           this.debris.splice(i, 1);
           continue;
         }
-        d.alpha = Math.min(d.alpha, 0.48) * Math.min(1, d.decay / 8);
+        d.alpha = (d.baseAlpha ?? d.alpha) * Math.min(1, d.decay / 8);
       }
       d.rot += d.spin * dt;
       const a = d.angle + Math.sin(t * d.wander * 0.3 + d.phase) * 1.1;
