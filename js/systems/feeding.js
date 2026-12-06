@@ -6,12 +6,18 @@ import { clamp } from '../core/math.js';
  * Ищет только добычу в локальном радиусе игрока; органическая взвесь
  * индексируется отдельной сеткой и не перебирается каждый кадр.
  */
+const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
 export class FeedingSystem {
   constructor(cfg) {
     this.cfg = cfg;
     this.debrisGrid = new SpatialGrid(cfg.debrisGridCell || 180);
     this.debrisTimer = 0;
     this.target = null;
+    this.hold = null;
     this.progress = 0;
     this.digesting = 0;
     this.digestDuration = cfg.digestDuration || 1.2;
@@ -21,6 +27,7 @@ export class FeedingSystem {
   /** Прерывает незавершённый захват; пищеварение уже проглоченной пищи не отменяется. */
   interrupt(player) {
     if (this.digesting > 0 || !this.target) return false;
+    this._release(player);
     this.target = null;
     this.progress = 0;
     this._clear(player);
@@ -45,13 +52,15 @@ export class FeedingSystem {
     }
 
     if (!active || player.energy <= 0.5) {
+      this._release(player);
       this.progress = Math.max(0, this.progress - dt * 1.4);
-      player.capture.progress = this.progress;
       if (this.progress === 0) this._clear(player);
+      else if (this.target) this._setVisual(player, this.target, this.progress);
       return;
     }
 
     if (!this.target || !this._stillValid(this.target, player, population, world)) {
+      this._release(player);
       this.target = this._findTarget(player, population, world);
       this.progress = 0;
     }
@@ -64,6 +73,7 @@ export class FeedingSystem {
     const dy = this.target.ref.y - player.y;
     const distance = Math.hypot(dx, dy);
     if (distance > this.cfg.reach + player.radius * 0.45) {
+      this._release(player);
       this.progress = Math.max(0, this.progress - dt * 1.8);
       if (this.progress === 0) {
         this.target = null;
@@ -77,6 +87,7 @@ export class FeedingSystem {
     const ratio = this.target.radius / Math.max(1, player.radius);
     const duration = ratio > this.cfg.normalPreyRatio ? this.cfg.largeCaptureTime : this.cfg.captureTime;
     this.progress = clamp(this.progress + dt / duration, 0, 1);
+    this._hold(player);
     this._setVisual(player, this.target, this.progress);
 
     if (this.progress >= 1) {
@@ -85,6 +96,29 @@ export class FeedingSystem {
       this.progress = 0;
       this.digesting = this.digestDuration;
     }
+  }
+
+  _hold(player) {
+    const ref = this.target.ref;
+    if (!this.hold) {
+      const dx = ref.x - player.x;
+      const dy = ref.y - player.y;
+      this.hold = { angle: Math.atan2(dy, dx), distance: Math.max(0.001, Math.hypot(dx, dy)) };
+    }
+    const pull = smooth(0.3, 0.92, this.progress);
+    const innerDistance = player.radius * 0.46;
+    const distance = this.hold.distance + (innerDistance - this.hold.distance) * pull;
+    ref.x = player.x + Math.cos(this.hold.angle) * distance;
+    ref.y = player.y + Math.sin(this.hold.angle) * distance;
+    if (ref.vx !== undefined) { ref.vx = 0; ref.vy = 0; }
+    ref.captured = true;
+    player.capture.holding = true;
+  }
+
+  _release(player) {
+    if (this.target && this.target.ref) this.target.ref.captured = false;
+    this.hold = null;
+    player.capture.holding = false;
   }
 
   _findTarget(player, population, world) {
@@ -128,6 +162,8 @@ export class FeedingSystem {
     player.capture.target = target.ref;
     player.capture.targetX = target.ref.x;
     player.capture.targetY = target.ref.y;
+    player.capture.targetR = target.radius;
+    player.capture.holding = !!this.hold;
   }
 
   _clear(player) {
@@ -136,6 +172,7 @@ export class FeedingSystem {
     player.capture.target = null;
     player.capture.food = null;
     player.capture.digestProgress = 0;
+    player.capture.holding = false;
   }
 
   _consume(target, player, population, world) {
@@ -159,6 +196,13 @@ export class FeedingSystem {
       this.debrisGrid.rebuild(world.debris);
     }
     const palette = target.kind === 'organism' ? target.ref.species.palette.hull : [224, 202, 150];
+    const angle = this.hold ? this.hold.angle : Math.atan2(target.ref.y - player.y, target.ref.x - player.x);
+    this.hold = null;
+    player.capture.holding = false;
+    player.capture.angle = angle;
+    player.capture.targetX = target.ref.x;
+    player.capture.targetY = target.ref.y;
+    player.capture.targetR = radius;
     player.capture.target = { x: target.ref.x, y: target.ref.y };
     player.capture.food = { radius, color: `rgba(${palette.join(',')},0.88)` };
     player.capture.progress = 1;
