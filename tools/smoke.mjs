@@ -55,7 +55,7 @@ for (let i = 0; i < 180; i++) {
 }
 check('двигается по направлению ввода', player.x > x0 + 100, `dx=${(player.x - x0).toFixed(1)}`);
 const cruise = player.speed;
-check('скорость выходит на плато', cruise > 150 && cruise < CONFIG.player.baseSpeed * 1.1, `v=${cruise.toFixed(1)}`);
+check('скорость выходит на плато', cruise > CONFIG.player.baseSpeed * 0.8 && cruise < CONFIG.player.baseSpeed * 1.1, `v=${cruise.toFixed(1)}`);
 check('нет уплывания по y', Math.abs(player.y - 3000) < 2, `y=${player.y.toFixed(2)}`);
 
 const vBefore = player.speed;
@@ -373,11 +373,13 @@ feeder.energy = 40;
 const energyBefore = feeder.energy;
 const massBefore = feeder.mass;
 const vacuoleBefore = Math.min(...feeder.vacuoles.map((v) => v.filled));
-for (let i = 0; i < 120; i++) feederSystem.update(STEP, feeder, feedPop, feedWorld, true);
+feederSystem.update(STEP, feeder, feedPop, feedWorld, true);
+check('при захвате добыча удерживается и помечается captured', prey.captured === true && feeder.capture.holding === true);
+for (let i = 1; i < 120; i++) feederSystem.update(STEP, feeder, feedPop, feedWorld, true);
 check('захваченная бактерия исчезает из свободного мира', feedPop.entities.length === 0);
 check('питание не начисляется до завершения переваривания', feeder.energy === energyBefore && feeder.mass === massBefore);
 check('внутри клетки отображается добыча', !!feeder.capture.food);
-check('при захвате добыча удерживается и помечается captured', prey.captured === true && feeder.capture.holding === true);
+check('захваченная добыча удаляется из столкновений после поглощения', prey.captured === false);
 
 for (let i = 0; i < 100; i++) feederSystem.update(STEP, feeder, feedPop, feedWorld, true);
 check('после переваривания возвращается энергия', feeder.energy > energyBefore);
