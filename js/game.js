@@ -90,6 +90,9 @@ export class Game {
     this.world.update(dt);
     this.population.update(dt, this.camera);
     this.organismAI.update(dt, this.population, this.player, this.world);
+    // ИИ задаёт цели, экосистема выполняет автономные действия, затем
+    // столкновения работают уже с актуальным составом популяции.
+    this.ecosystem.update(dt, this.population, this.world);
     this.collisions.resolve(this.population, this.player, this.world);
     this.feeding.update(dt, this.player, this.population, this.world, intent.capture);
     this.camera.update(dt, p);
