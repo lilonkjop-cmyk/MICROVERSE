@@ -43,6 +43,8 @@ export class OrganismAI {
     const r2 = radius * radius;
     let huntTarget = null;
     let huntDistance = radius;
+    let parasiteTarget = null;
+    let parasiteDistance = radius;
     let threatX = 0;
     let threatY = 0;
     let threatScore = 0;
@@ -78,6 +80,10 @@ export class OrganismAI {
       if (diet && diet.includes(other.species.id) && sizeRatio <= (self.species.preySizeRatio || 0.82) && d < huntDistance) {
         huntTarget = other;
         huntDistance = d;
+      }
+      if (self.species.role === 'parasite' && sizeRatio >= 1.5 && sizeRatio <= 5.5 && d < parasiteDistance) {
+        parasiteTarget = other;
+        parasiteDistance = d;
       }
       if (sizeRatio > (cfg.threatSizeRatio || 1.85)) {
         const strength = clamp((sizeRatio - 1.4) / 2.8, 0.15, 1) * (1 - d / radius);
@@ -134,6 +140,8 @@ export class OrganismAI {
     let vy = 0;
 
     self.huntTarget = huntTarget;
+    self.parasiteTarget = parasiteTarget;
+    const parasiteUtility = parasiteTarget ? (profile.parasite ?? 0) * (1 - parasiteDistance / radius) : 0;
     const huntUtility = huntTarget
       ? (profile.hunt ?? 0) * (1 - huntDistance / radius) * (0.55 + hunger * 0.45)
       : 0;
@@ -142,6 +150,10 @@ export class OrganismAI {
       state = 'flee';
       vx = threatX;
       vy = threatY;
+    } else if (parasiteTarget && parasiteUtility > 0.08) {
+      state = 'parasite';
+      vx = parasiteTarget.x - self.x;
+      vy = parasiteTarget.y - self.y;
     } else if (huntTarget && huntUtility > 0.07) {
       state = 'hunt';
       vx = huntTarget.x - self.x;
