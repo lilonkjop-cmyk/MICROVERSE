@@ -62,6 +62,17 @@ export const CONFIG = {
     minFoodRadius: 7,
   },
 
+  feeding: {
+    reach: 92,
+    maxPreyRatio: 0.8,
+    normalPreyRatio: 0.5,
+    captureTime: 1.65,
+    largeCaptureTime: 2.8,
+    energyPerSecond: 0.025,
+    targetRefresh: 0.12,
+    debrisGridCell: 180,
+  },
+
   collision: {
     enabled: true,
     stiffness: 0.55,       // какая доля перекрытия исправляется за кадр
