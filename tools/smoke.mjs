@@ -295,6 +295,9 @@ const decayWorld = new World();
 decayWorld.debris = [{ x: 100, y: 100, r: 10, rot: 0, spin: 0, variant: 7, alpha: 0.48, speed: 0, angle: 0, wander: 0, phase: 0, remains: true, decay: 0.01 }];
 decayWorld.update(0.02);
 check('органический остаток постепенно исчезает после разложения', decayWorld.debris.length === 0);
+check('разложение возвращает питательные вещества микрозоне или воде', (decayWorld.nutrientPool || 0) > 0 || decayWorld.patches.some((p) => p.nutrients > 0));
+check('каталог включает два самостоятельных хищных вида', !!SPECIES_BY_ID.get('predatorySpirilla')?.diet && !!SPECIES_BY_ID.get('predatoryCoccus')?.diet);
+check('в каталоге восемь видов', SPECIES.length === 8, `${SPECIES.length}`);
 
 const birthWorld = new World(); const birthPop = new Population(birthWorld, CONFIG.population, 607);
 const parent = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3000, y: 3000, rng });
@@ -333,6 +336,20 @@ const foragerAI = new OrganismAI(CONFIG.ai);
 foragerAI.update(STEP, foragerPop, { x: 5000, y: 5000, radius: 26 }, foodWorld);
 check('ИИ замечает органический детрит', aiForager.aiState === 'forage', aiForager.aiState);
 check('ИИ выбирает направление к пище', !!aiForager.aiSteering && aiForager.aiSteering.x > 0.9);
+
+const hunter = new Organism({ species: SPECIES_BY_ID.get('predatorySpirilla'), x: 3300, y: 3300, rng });
+const hunterPrey = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3350, y: 3300, rng });
+hunter.id = 1101; hunterPrey.id = 1102; hunter.fade = hunterPrey.fade = 1;
+const huntPop = { entities: [hunter, hunterPrey], grid: new SpatialGrid(160) };
+huntPop.grid.rebuild(huntPop.entities);
+new OrganismAI({ ...CONFIG.ai, senseRadius: 180 }).update(STEP, huntPop, { x: 5000, y: 5000, radius: 26 }, { debris: [], zoneAt: () => null });
+check('хищник обнаруживает подходящую добычу', hunter.aiState === 'hunt' && hunter.huntTarget === hunterPrey, hunter.aiState);
+const huntSystem = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0, huntRadius: 60, huntCooldown: 0, huntEnergy: 30 });
+hunter.huntClock = 0;
+hunter.x = 3320; hunter.y = 3300;
+huntSystem.update(STEP, huntPop, { debris: [], patches: [], zoneAt: () => null });
+check('хищник съедает подходящую бактерию', huntPop.entities.length === 1 && huntPop.entities[0] === hunter && huntSystem.stats.hunts === 1);
+check('после охоты хищник получает энергию', hunter.energy > 52);
 
 
 console.log('species behavior profiles:');
