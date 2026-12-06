@@ -68,9 +68,8 @@ export const CONFIG = {
     normalPreyRatio: 0.5,
     captureTime: 1.65,
     largeCaptureTime: 2.8,
-    energyPerSecond: 0.025,
-    targetRefresh: 0.12,
     debrisGridCell: 180,
+    digestDuration: 1.2,
   },
 
   collision: {
