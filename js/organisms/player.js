@@ -23,6 +23,9 @@ export class Player {
 
     this.radius = radius;
     this.baseRadius = radius;
+    this.energy = 100;
+    this.maxEnergy = 100;
+    this.capture = { active: false, progress: 0, target: null, targetX: 0, targetY: 0, phase: 0 };
 
     this.moveAngle = 0;
     this.moveAmount = 0;
@@ -72,6 +75,18 @@ export class Player {
     return Math.pow(this.radius / 26, 2.1);
   }
 
+  grow(amount) {
+    const nextMass = this.mass + Math.max(0, amount) / 100;
+    this.radius = Math.min(this.cfg.maxRadius, this.cfg.startRadius * Math.pow(nextMass, 1 / 2.1));
+  }
+
+  nourish(energy, mass) {
+    this.energy = Math.min(this.maxEnergy, this.energy + energy);
+    this.grow(mass);
+    const vacuole = this.vacuoles.reduce((best, item) => item.filled < best.filled ? item : best, this.vacuoles[0]);
+    if (vacuole) vacuole.filled = Math.min(1, vacuole.filled + 0.35);
+  }
+
   /** Масштаб скорости от размера: крупной клетке плавать тяжелее. */
   _sizeSpeedMul() {
     return Math.pow(this.cfg.startRadius / this.radius, 0.22);
@@ -80,6 +95,8 @@ export class Player {
   update(dt, intent = null) {
     const cfg = this.cfg;
     this.time += dt;
+    this.energy = Math.max(0, this.energy - dt * 0.025);
+    this.capture.phase += dt * 5;
     this.px = this.x;
     this.py = this.y;
 
