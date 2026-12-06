@@ -314,7 +314,7 @@ const colonyB = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 3
 colonyA.id = 105; colonyB.id = 106;
 const colonyPop = { entities: [colonyA, colonyB], grid: new SpatialGrid(160) };
 colonyPop.grid.rebuild(colonyPop.entities);
-new OrganismAI(CONFIG.ai).update(STEP, colonyPop, { x: 5000, y: 5000, radius: 26 }, new World());
+new OrganismAI(CONFIG.ai).update(STEP, colonyPop, { x: 5000, y: 5000, radius: 26 }, { debris: [], zoneAt: () => null });
 check('колониальные кокки выбирают сближение с сородичами', colonyA.aiState === 'group' && colonyA.aiSteering?.x > 0.8);
 
 console.log(failed === 0 ? '\\nВСЕ ПРОВЕРКИ ПРОЙДЕНЫ' : `\\nПРОВАЛЕНО: ${failed}`);
