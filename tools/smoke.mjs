@@ -292,5 +292,29 @@ foragerAI.update(STEP, foragerPop, { x: 5000, y: 5000, radius: 26 }, foodWorld);
 check('ИИ замечает органический детрит', aiForager.aiState === 'forage', aiForager.aiState);
 check('ИИ выбирает направление к пище', !!aiForager.aiSteering && aiForager.aiSteering.x > 0.9);
 
+
+console.log('species behavior profiles:');
+const profileIds = ['cocci', 'bacilli', 'spirilla', 'colonialCocci', 'filamentous', 'cyanobacteria'];
+check('у всех шести видов есть профиль поведения', profileIds.every((id) => !!SPECIES_BY_ID.get(id).behavior), profileIds.filter((id) => !SPECIES_BY_ID.get(id).behavior).join(','));
+check('бациллы активнее ищут пищу, чем кокки', SPECIES_BY_ID.get('bacilli').behavior.forage > SPECIES_BY_ID.get('cocci').behavior.forage);
+check('спириллы меньше избегают тесноты', SPECIES_BY_ID.get('spirilla').behavior.crowd < SPECIES_BY_ID.get('cocci').behavior.crowd);
+check('колониальные кокки стремятся держаться вместе', SPECIES_BY_ID.get('colonialCocci').behavior.group > 1);
+check('нити слабо меняют собственный курс', SPECIES_BY_ID.get('filamentous').behavior.steering < 0.3);
+check('цианобактерии предпочитают открытые участки', SPECIES_BY_ID.get('cyanobacteria').behavior.zones.open > SPECIES_BY_ID.get('cyanobacteria').behavior.zones.deep);
+const fallbackSpecies = { ...SPECIES_BY_ID.get('cocci'), behavior: undefined };
+const fallbackBody = new Organism({ species: fallbackSpecies, x: 3200, y: 3200, rng });
+fallbackBody.id = 104;
+const fallbackPop = { entities: [fallbackBody], grid: new SpatialGrid(160) };
+fallbackPop.grid.rebuild(fallbackPop.entities);
+new OrganismAI(CONFIG.ai).update(STEP, fallbackPop, { x: 5000, y: 5000, radius: 26 }, new World());
+check('ИИ безопасно использует профиль по умолчанию', fallbackBody.aiState === 'wander' || fallbackBody.aiState === 'forage');
+const colonyA = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 3400, y: 3400, rng });
+const colonyB = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 3450, y: 3400, rng });
+colonyA.id = 105; colonyB.id = 106;
+const colonyPop = { entities: [colonyA, colonyB], grid: new SpatialGrid(160) };
+colonyPop.grid.rebuild(colonyPop.entities);
+new OrganismAI(CONFIG.ai).update(STEP, colonyPop, { x: 5000, y: 5000, radius: 26 }, new World());
+check('колониальные кокки выбирают сближение с сородичами', colonyA.aiState === 'group' && colonyA.aiSteering?.x > 0.8);
+
 console.log(failed === 0 ? '\\nВСЕ ПРОВЕРКИ ПРОЙДЕНЫ' : `\\nПРОВАЛЕНО: ${failed}`);
 process.exit(failed === 0 ? 0 : 1);
