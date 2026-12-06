@@ -177,6 +177,7 @@ export class FeedingSystem {
 
   _consume(target, player, population, world) {
     const radius = target.radius;
+    target.ref.captured = false;
     let energy = 3;
     let mass = 1;
     if (target.kind === 'organism') {
