@@ -31,6 +31,7 @@ export class Hud {
     this.stageEl.textContent = stage;
     this.statsEl.innerHTML =
       `<span class="stat"><b>${p.mass.toFixed(2)}</b><i>масса</i></span>` +
+      `<span class="stat"><b>${Math.round(p.energy)}%</b><i>энергия</i></span>` +
       `<span class="stat"><b>${Math.round(p.radius * 2)}</b><i>мкм</i></span>` +
       `<span class="stat"><b>${Math.round(speed)}</b><i>скорость</i></span>` +
       `<span class="stat"><b>${game.population.count}</b><i>тел</i></span>` +
@@ -38,6 +39,7 @@ export class Hud {
 
     const zone = game.world.zoneAt(p.x, p.y);
     this.zoneEl.textContent = zone ? zone.type.name : 'открытая вода';
+    if (p.capture.active) this.zoneEl.textContent += ' · поглощение';
 
     if (this.debug) {
       const census = [...game.population.census()]
