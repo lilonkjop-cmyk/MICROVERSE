@@ -95,8 +95,16 @@ export class World {
       if (m.y > this.height + 40) m.y = -40;
     }
 
-    for (let i = 0; i < this.debris.length; i++) {
+    for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
+      if (d.decay !== undefined) {
+        d.decay -= dt;
+        if (d.decay <= 0) {
+          this.debris.splice(i, 1);
+          continue;
+        }
+        d.alpha = Math.min(d.alpha, 0.48) * Math.min(1, d.decay / 8);
+      }
       d.rot += d.spin * dt;
       const a = d.angle + Math.sin(t * d.wander * 0.3 + d.phase) * 1.1;
       d.x += Math.cos(a) * d.speed * dt;
