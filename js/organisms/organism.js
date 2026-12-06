@@ -42,6 +42,9 @@ export class Organism {
     this.reproductionClock = 8 + rng() * 8;
     this.huntClock = rng() * 1.5;
     this.huntTarget = null;
+    this.parasiteTarget = null;
+    this.attachedHost = null;
+    this.parasiteClock = 0;
 
     // Глубина в толще воды: ближние крупнее и контрастнее, дальние тусклее.
     // Дёшево заменяет дорогое размытие и сразу даёт объём сцене.
