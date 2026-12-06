@@ -34,6 +34,7 @@ export class EvolutionSystem {
     this.unlocked = new Set();
     this.totalEarned = 0;
     this.lastReward = null;
+    this._apply();
   }
 
   awardFood(energy, mass) {
