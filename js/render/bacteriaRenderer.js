@@ -51,6 +51,7 @@ export class BacteriaRenderer {
     g.translate(dim.w / 2, dim.h / 2);
 
     if (species.morph === 'bacillus') this._drawBacillus(g, species);
+    else if (species.morph === 'spirillum' && species.id === 'predatorySpirilla') this._drawPredatorySpirillum(g, species);
     else if (species.morph === 'spirillum') this._drawSpirillum(g, species);
     else if (species.morph === 'ciliate') this._drawCiliate(g, species);
     else if (species.morph === 'amoeboid') this._drawAmoeboid(g, species);
@@ -211,6 +212,55 @@ export class BacteriaRenderer {
       g.beginPath();
       g.arc(x, y, r * 0.17, 0, TAU);
       g.fillStyle = rgba(p.granule, 0.42);
+      g.fill();
+    }
+  }
+
+  /** Более плотная, клеточная спираль хищника — без вида длинной волнистой колбаски. */
+  _drawPredatorySpirillum(g, species) {
+    const r = species.radius;
+    const p = species.palette;
+    const len = r * 2 * (species.lengthMul || 3.8);
+    const amp = r * 0.48;
+    const waves = 2.05;
+    this._halo(g, p.hull, len * 0.48);
+
+    const point = (t) => ({
+      x: -len * 0.5 + t * len,
+      y: Math.sin(t * TAU * waves) * amp * (0.88 + 0.12 * Math.sin(t * Math.PI)),
+    });
+    const trace = () => {
+      g.beginPath();
+      for (let i = 0; i <= 64; i++) {
+        const q = point(i / 64);
+        if (i === 0) g.moveTo(q.x, q.y);
+        else g.lineTo(q.x, q.y);
+      }
+    };
+
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    trace();
+    g.lineWidth = r * 1.22;
+    g.strokeStyle = rgba(p.core, 0.94);
+    g.stroke();
+
+    trace();
+    g.lineWidth = r * 0.86;
+    g.strokeStyle = rgba(p.hull, 0.98);
+    g.stroke();
+
+    // Узкая светлая мембранная кромка и небольшие внутриклеточные гранулы.
+    trace();
+    g.lineWidth = Math.max(0.7, r * 0.13);
+    g.strokeStyle = rgba(p.granule, 0.58);
+    g.stroke();
+    for (let i = 0; i < 5; i++) {
+      const t = (i + 0.5) / 5;
+      const q = point(t);
+      g.beginPath();
+      g.ellipse(q.x, q.y, r * 0.12, r * 0.085, 0, 0, TAU);
+      g.fillStyle = rgba(p.granule, 0.72);
       g.fill();
     }
   }
