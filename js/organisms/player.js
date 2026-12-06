@@ -25,6 +25,11 @@ export class Player {
     this.baseRadius = radius;
     this.energy = 100;
     this.maxEnergy = 100;
+    this.health = 100;
+    this.maxHealth = 100;
+    this.oxygen = 100;
+    this.toxin = 0;
+    this.dead = false;
     this.evolution = { speed: 1, accel: 1, boost: 1, metabolism: 1, collisionMass: 1 };
     this.capture = { active: false, progress: 0, target: null, targetX: 0, targetY: 0, targetR: 0, holding: false, phase: 0 };
 
