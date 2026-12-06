@@ -11,6 +11,9 @@ export class Hud {
     this.stageEl = document.getElementById('stage');
     this.zoneEl = document.getElementById('zone');
     this.debugEl = document.getElementById('debug');
+    this.gameOverEl = document.getElementById('game-over');
+    this.restartButton = document.getElementById('restart-button');
+    this.restartButton.addEventListener('click', () => this.onRestart?.());
     this.evolutionPanel = document.getElementById('evolution-panel');
     this.evolutionContent = document.getElementById('evolution-content');
     this.evolutionPoints = document.getElementById('evolution-points');
@@ -26,6 +29,9 @@ export class Hud {
     this.acc = 0;
     this.debug = false;
   }
+
+  showGameOver() { this.gameOverEl.hidden = false; }
+  hideGameOver() { this.gameOverEl.hidden = true; }
 
   toggleEvolution() {
     this.evolutionPanel.hidden = !this.evolutionPanel.hidden;
@@ -76,6 +82,8 @@ export class Hud {
     this.statsEl.innerHTML =
       `<span class="stat"><b>${p.mass.toFixed(2)}</b><i>масса</i></span>` +
       `<span class="stat"><b>${game.evolution.points}</b><i>эволюция</i></span>` +
+      `<span class="stat"><b>${Math.round(p.health)}%</b><i>здоровье</i></span>` +
+      `<span class="stat"><b>${Math.round(p.oxygen)}%</b><i>кислород</i></span>` +
       `<span class="stat"><b>${Math.round(p.energy / Math.max(1, p.maxEnergy) * 100)}%</b><i>энергия</i></span>` +
       `<span class="stat"><b>${Math.round(p.radius * 2)}</b><i>мкм</i></span>` +
       `<span class="stat"><b>${Math.round(speed)}</b><i>скорость</i></span>` +
@@ -113,6 +121,7 @@ export class Hud {
         `vx ${p.vx.toFixed(0)}  vy ${p.vy.toFixed(0)}\n` +
         `boost ${p.boost.toFixed(2)}  pts ${p.outline().length}\n` +
         `render ${game.renderMs.toFixed(2)} ms  bodies ${game.population.count}\n` +
+        `health ${p.health.toFixed(1)} oxygen ${p.oxygen.toFixed(1)} toxin ${p.toxin.toFixed(1)}\n` +
         `contacts ${game.collisions.contacts}  checks ${game.collisions.checks}\n` +
         `${census}\n` +
         `grid ${game.population.grid.cells.size} cells  motes ${game.world.motes.length}`;
