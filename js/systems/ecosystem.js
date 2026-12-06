@@ -39,8 +39,47 @@ export class EcosystemSystem {
         changedPopulation = true;
       }
     }
+    this._parasitize(dt, population);
     if (this._hunt(dt, population, world)) changedPopulation = true;
     if (changedPopulation) population.grid.rebuild(entities);
+  }
+
+  _parasitize(dt, population) {
+    const entities = population.entities;
+    for (const parasite of entities) {
+      if (parasite.species.role !== 'parasite') continue;
+      let host = parasite.attachedHost;
+      if (host && !entities.includes(host)) {
+        parasite.attachedHost = null;
+        parasite.parasiteClock = 0;
+        host = null;
+      }
+      if (!host) {
+        const target = parasite.parasiteTarget;
+        if (!target || !entities.includes(target)) continue;
+        const dx = target.x - parasite.x;
+        const dy = target.y - parasite.y;
+        const reach = parasite.radius + target.radius + 5;
+        if (dx * dx + dy * dy > reach * reach) continue;
+        parasite.attachedHost = target;
+        parasite.parasiteClock = 0;
+        parasite.parasiteAngle = Math.atan2(parasite.y - target.y, parasite.x - target.x);
+        host = target;
+      }
+      parasite.parasiteClock = (parasite.parasiteClock || 0) + dt;
+      const angle = parasite.parasiteAngle || 0;
+      const offset = host.radius + parasite.radius * 0.55;
+      parasite.x = host.x + Math.cos(angle) * offset;
+      parasite.y = host.y + Math.sin(angle) * offset;
+      parasite.vx = host.vx;
+      parasite.vy = host.vy;
+      if (parasite.parasiteClock >= 0.5) {
+        const drain = Math.min(host.energy, 2.8);
+        host.energy -= drain;
+        parasite.energy = Math.min(parasite.maxEnergy, parasite.energy + drain * 0.82);
+        parasite.parasiteClock -= 0.5;
+      }
+    }
   }
 
   _hunt(dt, population, world) {
