@@ -86,7 +86,7 @@ export class EcosystemSystem {
       x: organism.x, y: organism.y,
       r: clamp(organism.radius * 1.35, 5, 34),
       rot: rng() * TAU, spin: (rng() - 0.5) * 0.12,
-      variant: 7, alpha: 0.48, speed: 1.2 + rng() * 1.8,
+      variant: 7, alpha: 0.48, baseAlpha: 0.48, speed: 1.2 + rng() * 1.8,
       angle: rng() * TAU, wander: 0.5 + rng() * 0.6,
       phase: rng() * TAU, remains: true, decay: this.cfg.remainsLifetime,
     });
