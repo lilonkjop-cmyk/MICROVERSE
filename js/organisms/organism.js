@@ -45,6 +45,14 @@ export class Organism {
     this.parasiteTarget = null;
     this.attachedHost = null;
     this.parasiteClock = 0;
+    if (species.id === 'vorticella') {
+      this.anchorX = x;
+      this.anchorY = y;
+      this.anchorAngle = rng() * TAU;
+      this.contractPhase = rng() * TAU;
+      this.filterClock = 0.6 + rng() * 1.2;
+      this.anchorTension = 0;
+    }
 
     // Глубина в толще воды: ближние крупнее и контрастнее, дальние тусклее.
     // Дёшево заменяет дорогое размытие и сразу даёт объём сцене.
@@ -143,6 +151,10 @@ export class Organism {
 
   update(dt, world) {
     this.age += dt;
+    if (this.species.id === 'vorticella') {
+      this._updateVorticella(dt);
+      return;
+    }
     if (this.fade < 1) this.fade = Math.min(1, this.fade + dt * 2.4);
 
     const motor = this.species.motor;
@@ -168,6 +180,23 @@ export class Organism {
       // Медленная колония не «плывёт», но всё равно поворачивается.
       this.angle += this.spin * dt;
     }
+  }
+
+  /** Прикреплённая вортицелла вытягивает стебелёк и периодически сжимается. */
+  _updateVorticella(dt) {
+    if (this.fade < 1) this.fade = Math.min(1, this.fade + dt * 2.4);
+    this.filterClock = Math.max(0, (this.filterClock || 0) - dt);
+    this.age += 0;
+    const threat = this.aiState === 'flee' && this.aiThreat > 0.28;
+    const pulse = 0.5 + 0.5 * Math.sin(this.age * 2.1 + this.contractPhase);
+    const contraction = threat ? 0.72 : 0.9 + pulse * 0.1;
+    const sway = Math.sin(this.age * 0.8 + this.contractPhase) * 2.4;
+    const dx = Math.cos(this.anchorAngle) * (this.radius * 0.55 * contraction);
+    const dy = Math.sin(this.anchorAngle) * (this.radius * 0.55 * contraction);
+    this.x = this.anchorX + dx + Math.cos(this.anchorAngle + Math.PI / 2) * sway;
+    this.y = this.anchorY + dy + Math.sin(this.anchorAngle + Math.PI / 2) * sway;
+    this.vx = this.vy = 0;
+    this.angle = this.anchorAngle;
   }
 
   /** Мягко корректирует курс, не ломая характерную моторику вида. */
