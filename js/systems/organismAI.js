@@ -133,8 +133,8 @@ export class OrganismAI {
       vy = zone.y - self.y;
     } else if (groupCount > 0 && groupUtility > 0.08 && groupUtility > forageUtility * 0.72) {
       state = 'group';
-      vx = -groupX;
-      vy = -groupY;
+      vx = groupX;
+      vy = groupY;
     } else if (crowdCount > 0 && crowdUtility > 0.8) {
       state = 'space';
       vx = crowdX * (profile.crowd ?? 1);
