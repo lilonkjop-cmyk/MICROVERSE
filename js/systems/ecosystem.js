@@ -40,6 +40,7 @@ export class EcosystemSystem {
       }
     }
     this._parasitize(dt, population);
+    if (this._filterFeeders(dt, population)) changedPopulation = true;
     if (this._hunt(dt, population, world)) changedPopulation = true;
     if (changedPopulation) population.grid.rebuild(entities);
   }
@@ -80,6 +81,36 @@ export class EcosystemSystem {
         parasite.parasiteClock -= 0.5;
       }
     }
+  }
+
+  _filterFeeders(dt, population) {
+    const entities = population.entities;
+    let changed = false;
+    const filterable = new Set(['cocci', 'bacilli', 'cyanobacteria']);
+    for (const feeder of entities) {
+      if (feeder.species.id !== 'vorticella') continue;
+      feeder.filterClock = Math.max(0, (feeder.filterClock || 0) - dt);
+      if (feeder.filterClock > 0 || feeder.energy > feeder.maxEnergy * 0.92) continue;
+      let prey = null;
+      let best = 34;
+      for (const candidate of entities) {
+        if (candidate === feeder || !filterable.has(candidate.species.id)) continue;
+        if (candidate.radius > feeder.radius * 0.48) continue;
+        const d = Math.hypot(candidate.x - feeder.x, candidate.y - feeder.y);
+        if (d < best) { best = d; prey = candidate; }
+      }
+      if (!prey) continue;
+      const index = entities.indexOf(prey);
+      if (index < 0) continue;
+      entities.splice(index, 1);
+      feeder.energy = Math.min(feeder.maxEnergy, feeder.energy + 17);
+      feeder.hunger = clamp(1 - feeder.energy / feeder.maxEnergy, 0.1, 1);
+      feeder.filterClock = 1.25;
+      feeder.anchorTension = 1;
+      this.stats.eaten++;
+      changed = true;
+    }
+    return changed;
   }
 
   _hunt(dt, population, world) {
