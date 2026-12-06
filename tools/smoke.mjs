@@ -274,7 +274,7 @@ ecoPop.entities = [ecoBody]; ecoPop.grid.rebuild(ecoPop.entities);
 const eco = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0, foodEnergy: 24, eatRadius: 22, reproductionEnergy: 200 });
 eco.update(STEP, ecoPop, ecoWorld);
 check('бактерия поглощает органический детрит', ecoWorld.debris.length === 0 && ecoBody.energy > 20);
-ecoBody.energy = 0.001; eco.update(0.02, ecoPop, ecoWorld);
+ecoBody.energy = 0; eco.update(0.02, ecoPop, ecoWorld);
 check('погибшая бактерия удаляется из популяции', ecoPop.entities.length === 0);
 check('после смерти остаётся органический остаток', ecoWorld.debris.some((d) => d.remains === true));
 const decayWorld = new World();
