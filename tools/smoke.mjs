@@ -277,6 +277,12 @@ check('бактерия поглощает органический детрит
 ecoBody.energy = 0; eco.update(0.02, ecoPop, ecoWorld);
 check('погибшая бактерия удаляется из популяции', ecoPop.entities.length === 0);
 check('после смерти остаётся органический остаток', ecoWorld.debris.some((d) => d.remains === true));
+const corpsePlayer = new Player({ x: 4000, y: 4000, radius: CONFIG.player.startRadius });
+const corpseFeeder = new FeedingSystem(CONFIG.feeding);
+const corpsePop = { entities: [], grid: new SpatialGrid(CONFIG.population.gridCell) };
+for (let i = 0; i < 120; i++) corpseFeeder.update(STEP, corpsePlayer, corpsePop, ecoWorld, true);
+check('игрок может поглотить остаток погибшей бактерии', !ecoWorld.debris.some((d) => d.remains === true));
+
 const decayWorld = new World();
 decayWorld.debris = [{ x: 100, y: 100, r: 10, rot: 0, spin: 0, variant: 7, alpha: 0.48, speed: 0, angle: 0, wander: 0, phase: 0, remains: true, decay: 0.01 }];
 decayWorld.update(0.02);
