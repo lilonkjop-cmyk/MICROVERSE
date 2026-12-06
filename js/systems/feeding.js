@@ -26,10 +26,12 @@ export class FeedingSystem {
     if (this.digesting > 0) {
       this.digesting = Math.max(0, this.digesting - dt);
       if (this.digesting === 0) this._clear(player);
+      else return;
     }
 
     if (!active || player.energy <= 0.5) {
       this.progress = Math.max(0, this.progress - dt * 1.4);
+      player.capture.progress = this.progress;
       if (this.progress === 0) this._clear(player);
       return;
     }
