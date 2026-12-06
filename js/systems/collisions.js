@@ -59,7 +59,7 @@ export class CollisionSystem {
     };
     this._prepare(shim);
     grid.queryCircle(shim.x, shim.y, shim.broadRadius + maxBroad + 2, (b) => {
-      if (b.fade < 0.55 || b.captured) return;
+      if (b.fade < 0.55 || b.captured || b.playerAttached) return;
       this.checks++;
       this._resolvePair(shim, b);
     });
