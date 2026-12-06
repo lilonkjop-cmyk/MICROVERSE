@@ -37,6 +37,9 @@ export class Organism {
     this.aiSteering = null;
     this.aiThreat = 0;
     this.hunger = 0.35;
+    this.energy = 52 + rng() * 18;
+    this.maxEnergy = 100;
+    this.reproductionClock = 8 + rng() * 8;
 
     // Глубина в толще воды: ближние крупнее и контрастнее, дальние тусклее.
     // Дёшево заменяет дорогое размытие и сразу даёт объём сцене.
