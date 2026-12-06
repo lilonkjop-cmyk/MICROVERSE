@@ -355,5 +355,17 @@ const debrisSystem = new FeedingSystem(CONFIG.feeding);
 for (let i = 0; i < 190; i++) debrisSystem.update(STEP, debrisFeeder, debrisPop, feedWorld, true);
 check('органическая частица тоже поглощается', feedWorld.debris.length === 0);
 
+
+const interruptedPrey = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2535, y: 2500, rng });
+interruptedPrey.id = 9003;
+interruptedPrey.fade = 1;
+const interruptedPop = { entities: [interruptedPrey], grid: new SpatialGrid(CONFIG.population.gridCell) };
+interruptedPop.grid.rebuild(interruptedPop.entities);
+const interruptedPlayer = new Player({ x: 2500, y: 2500, radius: CONFIG.player.startRadius });
+const interruptedSystem = new FeedingSystem(CONFIG.feeding);
+for (let i = 0; i < 20; i++) interruptedSystem.update(STEP, interruptedPlayer, interruptedPop, feedWorld, true);
+for (let i = 0; i < 24; i++) interruptedSystem.update(STEP, interruptedPlayer, interruptedPop, feedWorld, false);
+check('отпускание захвата прерывает поглощение', interruptedPop.entities.length === 1 && interruptedSystem.progress === 0);
+
 console.log(failed === 0 ? '\\nВСЕ ПРОВЕРКИ ПРОЙДЕНЫ' : `\\nПРОВАЛЕНО: ${failed}`);
 process.exit(failed === 0 ? 0 : 1);
