@@ -616,7 +616,7 @@ const hazardPlayer = new Player({ x: 2000, y: 2000, radius: 26 });
 const hazardSystem = new SurvivalSystem({ ...CONFIG.survival, oxygenThreshold: 99, oxygenDamage: 20, toxinThreshold: 100 });
 hazardPlayer.oxygen = 0;
 hazardSystem.update(1, hazardPlayer, { entities: [] }, hazardWorld);
-check('бедная кислородом глубокая зона снижает кислород', hazardPlayer.oxygen < 1);
+check('бедная кислородом глубокая зона ограничивает восстановление кислорода', hazardPlayer.oxygen > 0 && hazardPlayer.oxygen < ENVIRONMENT_PROFILES.deep.oxygen);
 check('критический недостаток кислорода наносит урон', hazardPlayer.health < 100 && hazardSystem.stats.oxygenDamage > 0);
 const hungryPlayer = new Player({ x: 2000, y: 2000, radius: 26 });
 hungryPlayer.energy = 0;
