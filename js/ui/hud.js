@@ -35,6 +35,9 @@ export class Hud {
   _renderEvolution() {
     const evolution = this.game?.evolution;
     if (!evolution) return;
+    const signature = `${evolution.points}:${[...evolution.unlocked].sort().join(',')}`;
+    if (signature === this.evolutionSignature) return;
+    this.evolutionSignature = signature;
     this.evolutionPoints.textContent = evolution.points;
     this.evolutionContent.innerHTML = EVOLUTION_BRANCHES.map((branch) => {
       const cards = branch.upgrades.map((upgrade, index) => {
