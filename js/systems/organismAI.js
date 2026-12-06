@@ -41,6 +41,8 @@ export class OrganismAI {
     const cfg = this.cfg;
     const radius = cfg.senseRadius || 150;
     const r2 = radius * radius;
+    let huntTarget = null;
+    let huntDistance = radius;
     let threatX = 0;
     let threatY = 0;
     let threatScore = 0;
@@ -72,6 +74,11 @@ export class OrganismAI {
       }
 
       const sizeRatio = (other.radius || 1) / Math.max(1, self.radius);
+      const diet = self.species.diet;
+      if (diet && diet.includes(other.species.id) && sizeRatio <= (self.species.preySizeRatio || 0.82) && d < huntDistance) {
+        huntTarget = other;
+        huntDistance = d;
+      }
       if (sizeRatio > (cfg.threatSizeRatio || 1.85)) {
         const strength = clamp((sizeRatio - 1.4) / 2.8, 0.15, 1) * (1 - d / radius);
         threatX -= dx / d * strength;
@@ -126,10 +133,19 @@ export class OrganismAI {
     let vx = 0;
     let vy = 0;
 
-    if (fleeUtility > 0.16 && fleeUtility > forageUtility * 1.15) {
+    self.huntTarget = huntTarget;
+    const huntUtility = huntTarget
+      ? (profile.hunt ?? 0) * (1 - huntDistance / radius) * (0.55 + hunger * 0.45)
+      : 0;
+
+    if (fleeUtility > 0.16 && fleeUtility > Math.max(forageUtility, huntUtility) * 1.15) {
       state = 'flee';
       vx = threatX;
       vy = threatY;
+    } else if (huntTarget && huntUtility > 0.07) {
+      state = 'hunt';
+      vx = huntTarget.x - self.x;
+      vy = huntTarget.y - self.y;
     } else if (food && foodUtility > 0.08) {
       state = 'forage';
       vx = food.x - self.x;
