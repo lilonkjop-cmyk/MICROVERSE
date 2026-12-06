@@ -4,6 +4,7 @@ const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
 const angleDiff = (a, b) => {
   let d = (a - b) % TAU;
   if (d > Math.PI) d -= TAU;
@@ -18,6 +19,10 @@ const angleDiff = (a, b) => {
  * гранулы -> вакуоли -> ядро -> мембрана -> блик.
  * Мембрана строится по тем же точкам, что отдаёт физика, поэтому форма
  * не расходится с коллизиями.
+ *
+ * Захват добычи: сама мембрана выпячивается ложноножкой к добыче и
+ * обволакивает её (_wrapCapture), добыча втягивается внутрь и
+ * растворяется в пищеварительной вакуоли.
  */
 export class CellRenderer {
   constructor() {
@@ -45,26 +50,34 @@ export class CellRenderer {
     return cv;
   }
 
-  _wrapCapture(pts, player, radius) {
+  /**
+   * Выпячивает мембрану в сторону удерживаемой добычи. Выступ покрывает
+   * добычу целиком и сжимается вместе с ней, пока она уходит внутрь.
+   */
+  _wrapCapture(pts, player, R) {
     const cap = player.capture;
     if (!cap.active || !cap.target || cap.food || !(cap.progress > 0)) return;
     const tx = cap.targetX - player.x;
     const ty = cap.targetY - player.y;
-    const distance = Math.hypot(tx, ty);
-    if (distance < 0.5) return;
-    const angle = Math.atan2(ty, tx);
-    const preyRadius = cap.targetR || 4;
-    const extension = smooth(0, 0.3, cap.progress);
-    const protrusion = Math.min(radius * 2.2, Math.max(0, distance + preyRadius * 1.4 - radius)) * extension;
-    if (protrusion < 0.05) return;
-    const spread = Math.min(0.8, Math.max(0.22, Math.atan2(preyRadius * 1.6 + radius * 0.22, Math.max(distance, radius * 0.7)) * 0.8));
-    for (const point of pts) {
-      const delta = angleDiff(point.a, angle) / spread;
-      const weight = Math.exp(-delta * delta);
-      if (weight < 0.01) continue;
-      const length = Math.hypot(point.x, point.y) || 1;
-      point.x *= 1 + (protrusion * weight) / length;
-      point.y *= 1 + (protrusion * weight) / length;
+    const d = Math.hypot(tx, ty);
+    if (d < 0.5) return;
+    const a = Math.atan2(ty, tx);
+    const pr = cap.targetR || 4;
+
+    const ext = smooth(0, 0.3, cap.progress);
+    const add = Math.min(R * 2.2, Math.max(0, d + pr * 1.4 - R)) * ext;
+    if (add < 0.05) return;
+    const sigma = Math.min(0.8, Math.max(0.22, Math.atan2(pr * 1.6 + R * 0.22, Math.max(d, R * 0.7)) * 0.8));
+
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const da = angleDiff(p.a, a) / sigma;
+      const g = Math.exp(-da * da);
+      if (g < 0.01) continue;
+      const len = Math.hypot(p.x, p.y) || 1;
+      const k = 1 + (add * g) / len;
+      p.x *= k;
+      p.y *= k;
     }
   }
 
@@ -157,17 +170,35 @@ export class CellRenderer {
       ctx.fill();
     }
 
-    // 7. Перевариваемая добыча внутри формирующейся пищеварительной вакуоли.
-    if (player.capture?.active && player.capture.food) {
-      const food = player.capture.food;
-      const digest = player.capture.digestProgress || 0;
-      const angle = Math.atan2(player.capture.targetY - player.y, player.capture.targetX - player.x);
-      const orbit = R * (0.18 + digest * 0.12);
+    // 6а. Формирующаяся вакуоль вокруг втягиваемой добычи.
+    const cap = player.capture;
+    if (cap && cap.active && cap.target && !cap.food && cap.progress > 0.35) {
+      const k = smooth(0.35, 0.95, cap.progress);
+      const cx = cap.targetX - player.x;
+      const cy = cap.targetY - player.y;
+      const rr = ((cap.targetR || 4) * 1.5 + 1.5) * (1.35 - 0.35 * k);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, 0, TAU);
+      ctx.fillStyle = `rgba(190,255,225,${0.05 + 0.08 * k})`;
+      ctx.fill();
+      ctx.lineWidth = Math.max(0.8, R * 0.025);
+      ctx.strokeStyle = `rgba(220,255,238,${0.12 + 0.3 * k})`;
+      ctx.stroke();
+    }
+
+    // 7. Проглоченная добыча в пищеварительной вакуоли: растворяется.
+    if (cap && cap.active && cap.food) {
+      const food = cap.food;
+      const digest = cap.digestProgress || 0;
+      const angle = cap.angle !== undefined
+        ? cap.angle
+        : Math.atan2(cap.targetY - player.y, cap.targetX - player.x);
+      const orbit = R * (0.46 + digest * 0.06);
       const fx = Math.cos(angle) * orbit;
       const fy = Math.sin(angle) * orbit;
-      const fr = Math.max(1.2, Math.min(R * 0.22, food.radius * 0.48) * (1 - digest * 0.58));
+      const fr = Math.max(1.4, Math.min(R * 0.24, food.radius * 0.75) * (1 - digest * 0.7));
       ctx.beginPath();
-      ctx.arc(fx, fy, fr * (1.18 + 0.06 * Math.sin(time * 4)), 0, TAU);
+      ctx.arc(fx, fy, fr * (1.35 + 0.06 * Math.sin(time * 4)), 0, TAU);
       ctx.fillStyle = 'rgba(220,255,235,0.12)';
       ctx.fill();
       ctx.lineWidth = Math.max(0.8, R * 0.025);
@@ -176,7 +207,7 @@ export class CellRenderer {
       ctx.beginPath();
       ctx.arc(fx, fy, fr, 0, TAU);
       ctx.fillStyle = food.color;
-      ctx.globalAlpha = 1 - digest * 0.5;
+      ctx.globalAlpha = 1 - digest * 0.6;
       ctx.fill();
       ctx.globalAlpha = 1;
     }
@@ -216,7 +247,7 @@ export class CellRenderer {
     ctx.strokeStyle = 'rgba(198,255,228,0.62)';
     ctx.stroke();
 
-    // 9. Блик сверху слева — намёк на объём.
+    // 10. Блик сверху слева — намёк на объём.
     ctx.beginPath();
     ctx.arc(0, 0, R * 0.74, -2.45, -1.62);
     ctx.lineWidth = Math.max(1.6, R * 0.13);
