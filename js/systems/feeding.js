@@ -48,7 +48,10 @@ export class FeedingSystem {
       this.digesting = Math.max(0, this.digesting - dt);
       player.capture.digestProgress = 1 - this.digesting / this.digestDuration;
       if (this.digesting === 0) {
-        if (this.pendingReward) player.nourish(this.pendingReward.energy, this.pendingReward.mass);
+        if (this.pendingReward) {
+          player.nourish(this.pendingReward.energy, this.pendingReward.mass);
+          if (this.onDigested) this.onDigested(this.pendingReward);
+        }
         this.pendingReward = null;
         this._clear(player);
       } else return;
