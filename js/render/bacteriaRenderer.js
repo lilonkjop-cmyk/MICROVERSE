@@ -32,6 +32,8 @@ export class BacteriaRenderer {
       const len = r * 2 * (species.lengthMul || 4);
       return { w: len + r * 2.6, h: r * 4.6 };
     }
+    if (species.morph === 'ciliate') return { w: r * 3.8, h: r * 3.2 };
+    if (species.morph === 'amoeboid') return { w: r * 3.5, h: r * 3.5 };
     return { w: r * 3.6, h: r * 3.6 };
   }
 
@@ -50,6 +52,8 @@ export class BacteriaRenderer {
 
     if (species.morph === 'bacillus') this._drawBacillus(g, species);
     else if (species.morph === 'spirillum') this._drawSpirillum(g, species);
+    else if (species.morph === 'ciliate') this._drawCiliate(g, species);
+    else if (species.morph === 'amoeboid') this._drawAmoeboid(g, species);
     else this._drawCoccus(g, species);
 
     const sprite = { canvas, w: dim.w, h: dim.h };
@@ -65,6 +69,81 @@ export class BacteriaRenderer {
     g.fillStyle = grad;
     g.beginPath();
     g.arc(0, 0, radius, 0, TAU);
+    g.fill();
+  }
+
+  _drawCiliate(g, species) {
+    const r = species.radius;
+    const p = species.palette;
+    this._halo(g, p.hull, r * 2.0);
+    g.save();
+    g.lineCap = 'round';
+    for (let i = 0; i < 22; i++) {
+      const a = i / 22 * TAU;
+      const x = Math.cos(a) * r * 1.08;
+      const y = Math.sin(a) * r * 0.72;
+      const wave = Math.sin(i * 2.1) * r * 0.12;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + Math.cos(a) * r * 0.28, y + Math.sin(a) * r * 0.28, x + Math.cos(a) * (r * 0.48 + wave), y + Math.sin(a) * (r * 0.48 + wave));
+      g.strokeStyle = rgba(p.rim, 0.78);
+      g.lineWidth = Math.max(0.45, r * 0.075);
+      g.stroke();
+    }
+    g.restore();
+    g.beginPath();
+    g.ellipse(0, 0, r * 1.12, r * 0.78, 0, 0, TAU);
+    const grad = g.createRadialGradient(-r * 0.3, -r * 0.28, r * 0.08, 0, 0, r * 1.35);
+    grad.addColorStop(0, rgba(p.hull, 0.96));
+    grad.addColorStop(0.58, rgba(p.core, 0.9));
+    grad.addColorStop(1, rgba(p.rim, 0.94));
+    g.fillStyle = grad;
+    g.fill();
+    g.lineWidth = Math.max(0.5, r * 0.12);
+    g.strokeStyle = rgba(p.rim, 0.95);
+    g.stroke();
+    g.beginPath();
+    g.ellipse(-r * 0.18, 0, r * 0.35, r * 0.22, -0.35, 0, TAU);
+    g.fillStyle = rgba(p.granule, 0.7);
+    g.fill();
+    g.beginPath();
+    g.arc(r * 0.36, -r * 0.12, r * 0.12, 0, TAU);
+    g.fillStyle = rgba(p.hull, 0.8);
+    g.fill();
+  }
+
+  _drawAmoeboid(g, species) {
+    const r = species.radius;
+    const p = species.palette;
+    this._halo(g, p.hull, r * 1.95);
+    const pts = [];
+    for (let i = 0; i < 28; i++) {
+      const a = i / 28 * TAU;
+      const wave = 1 + 0.16 * Math.sin(a * 3 + 0.7) + 0.09 * Math.sin(a * 5 + 2.2) + 0.045 * Math.sin(a * 8);
+      pts.push({ x: Math.cos(a) * r * wave, y: Math.sin(a) * r * wave });
+    }
+    traceClosedSpline(g, pts);
+    const grad = g.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.08, 0, 0, r * 1.3);
+    grad.addColorStop(0, rgba(p.hull, 0.94));
+    grad.addColorStop(0.55, rgba(p.core, 0.88));
+    grad.addColorStop(1, rgba(p.rim, 0.94));
+    g.fillStyle = grad;
+    g.fill();
+    g.lineWidth = Math.max(0.55, r * 0.13);
+    g.strokeStyle = rgba(p.rim, 0.96);
+    g.stroke();
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2.399;
+      const x = Math.cos(a) * r * 0.48;
+      const y = Math.sin(a) * r * 0.4;
+      g.beginPath();
+      g.arc(x, y, r * (0.075 + (i % 2) * 0.025), 0, TAU);
+      g.fillStyle = rgba(p.granule, 0.62);
+      g.fill();
+    }
+    g.beginPath();
+    g.arc(-r * 0.12, -r * 0.08, r * 0.2, 0, TAU);
+    g.fillStyle = rgba(p.hull, 0.48);
     g.fill();
   }
 
