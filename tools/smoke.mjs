@@ -367,6 +367,7 @@ check('паразит прикрепляется к хозяину', parasite.at
 check('паразит постепенно истощает хозяина', host.energy < hostEnergy);
 const dangerPop = { entities: [parasite, host], grid: new SpatialGrid(160) };
 dangerPop.grid.rebuild(dangerPop.entities);
+parasite.aiClock = 0;
 new OrganismAI({ ...CONFIG.ai, senseRadius: 180 }).update(STEP, dangerPop, { x: 3620, y: 3600, radius: 26 }, { debris: [], zoneAt: () => null });
 check('паразит избегает слишком крупного хищника', parasite.aiState === 'flee', parasite.aiState);
 
