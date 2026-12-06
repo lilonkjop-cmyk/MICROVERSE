@@ -88,6 +88,9 @@ export class Population {
       organism.id = ++this.nextId;
 
       this.entities.push(organism);
+      // Поддерживаем сетку и во время prefill: иначе первые тела не видят
+      // друг друга и могут появиться одной кучей до первого rebuild().
+      this.grid.insert(organism);
       this.spawned++;
       return organism;
     }
