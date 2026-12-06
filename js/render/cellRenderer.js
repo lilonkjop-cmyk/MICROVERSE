@@ -146,7 +146,38 @@ export class CellRenderer {
 
     ctx.restore();
 
-    // 8. Мембрана: тонкая светлая линия + мягкое свечение вокруг.
+    // 8. Псевдоподии захвата: два мягких отростка обхватывают добычу.
+    if (player.capture?.active && player.capture.target) {
+      const tx = player.capture.targetX - player.x;
+      const ty = player.capture.targetY - player.y;
+      const dist = Math.hypot(tx, ty);
+      if (dist > 1) {
+        const a = Math.atan2(ty, tx);
+        const reach = Math.min(dist, R * (1.25 + player.capture.progress * 1.2));
+        const spread = 0.38 + 0.22 * Math.sin(player.capture.phase);
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
+          const startA = a + side * spread;
+          const sx = Math.cos(startA) * R * 0.78;
+          const sy = Math.sin(startA) * R * 0.78;
+          const ex = Math.cos(a) * reach + Math.cos(a + side * 0.24) * R * 0.18;
+          const ey = Math.sin(a) * reach + Math.sin(a + side * 0.24) * R * 0.18;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(Math.cos(a + side * 0.5) * R * 1.5, Math.sin(a + side * 0.5) * R * 1.5, ex, ey);
+          ctx.strokeStyle = 'rgba(175,255,218,0.22)';
+          ctx.lineWidth = Math.max(4, R * 0.22);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(220,255,235,0.62)';
+          ctx.lineWidth = Math.max(1.5, R * 0.07);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 9. Мембрана: тонкая светлая линия + мягкое свечение вокруг.
     traceClosedSpline(ctx, pts);
     ctx.lineJoin = 'round';
     ctx.lineWidth = Math.max(4, R * 0.26);
