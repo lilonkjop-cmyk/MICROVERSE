@@ -53,7 +53,7 @@ export class CollisionSystem {
       vx: player.vx,
       vy: player.vy,
       angle: 0,
-      mass: Math.PI * Math.pow(player.radius * cfg.playerScale, 2) * 8,
+      mass: Math.PI * Math.pow(player.radius * cfg.playerScale, 2) * 8 * (player.evolution?.collisionMass || 1),
       broadRadius: player.radius * cfg.playerScale,
       colliders: [{ x: 0, r: player.radius * cfg.playerScale }],
     };
