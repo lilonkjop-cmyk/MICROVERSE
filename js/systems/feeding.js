@@ -14,6 +14,8 @@ export class FeedingSystem {
     this.target = null;
     this.progress = 0;
     this.digesting = 0;
+    this.digestDuration = 1.2;
+    this.pendingReward = null;
   }
 
   update(dt, player, population, world, active) {
@@ -25,8 +27,12 @@ export class FeedingSystem {
 
     if (this.digesting > 0) {
       this.digesting = Math.max(0, this.digesting - dt);
-      if (this.digesting === 0) this._clear(player);
-      else return;
+      player.capture.digestProgress = 1 - this.digesting / this.digestDuration;
+      if (this.digesting === 0) {
+        if (this.pendingReward) player.nourish(this.pendingReward.energy, this.pendingReward.mass);
+        this.pendingReward = null;
+        this._clear(player);
+      } else return;
     }
 
     if (!active || player.energy <= 0.5) {
@@ -63,7 +69,7 @@ export class FeedingSystem {
       this._consume(this.target, player, population, world);
       this.target = null;
       this.progress = 0;
-      this.digesting = 0.9;
+      this.digesting = this.digestDuration;
     }
   }
 
@@ -108,6 +114,8 @@ export class FeedingSystem {
     player.capture.active = false;
     player.capture.progress = 0;
     player.capture.target = null;
+    player.capture.food = null;
+    player.capture.digestProgress = 0;
   }
 
   _consume(target, player, population, world) {
@@ -130,6 +138,12 @@ export class FeedingSystem {
       if (index >= 0) world.debris.splice(index, 1);
       this.debrisGrid.rebuild(world.debris);
     }
-    player.nourish(energy, mass);
+    const palette = target.kind === 'organism' ? target.ref.species.palette.hull : [224, 202, 150];
+    player.capture.target = { x: target.ref.x, y: target.ref.y };
+    player.capture.food = { radius, color: `rgba(${palette.join(',')},0.88)` };
+    player.capture.progress = 1;
+    player.capture.digestProgress = 0;
+    player.capture.active = true;
+    this.pendingReward = { energy, mass };
   }
 }
