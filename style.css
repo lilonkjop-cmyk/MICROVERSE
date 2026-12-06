@@ -212,3 +212,10 @@ body.debug #debug {
  #evolution-panel { top:112px; right:10px; width:calc(100vw - 20px); max-height:68vh; }
  .upgrade button { flex-basis:105px; }
 }
+
+#game-over { position:fixed; inset:0; z-index:8; display:grid; place-items:center; pointer-events:auto; background:rgba(2,8,14,.82); backdrop-filter:blur(5px); }
+#game-over[hidden] { display:none; }
+#game-over>div { width:min(360px,calc(100vw - 36px)); padding:28px; text-align:center; border:1px solid rgba(255,120,130,.42); border-radius:14px; background:rgba(8,20,29,.96); box-shadow:0 0 42px rgba(220,70,90,.16); }
+#game-over strong { color:#ff9ca5; letter-spacing:.2em; font-size:16px; }
+#game-over p { color:var(--ink-dim); font-size:11px; line-height:1.6; }
+#restart-button { margin-top:12px; padding:11px 18px; border:1px solid rgba(142,240,196,.45); border-radius:7px; background:rgba(142,240,196,.1); color:var(--accent); font:11px var(--font); letter-spacing:.12em; }
