@@ -50,7 +50,7 @@ export class EcosystemSystem {
   _parasitize(dt, population) {
     const entities = population.entities;
     for (const parasite of entities) {
-      if (parasite.species.role !== 'parasite') continue;
+      if (parasite.species.role !== 'parasite' || parasite.playerAttached) continue;
       let host = parasite.attachedHost;
       if (host && !entities.includes(host)) {
         parasite.attachedHost = null;
