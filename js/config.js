@@ -22,11 +22,11 @@ export const CONFIG = {
     maxRadius: 190,
 
     // Физика: разгон и вязкое сопротивление среды.
-    accel: 1180,
-    drag: 2.7,
-    baseSpeed: 238,
-    boostMul: 1.72,
-    boostAccelMul: 1.9,
+    accel: 520,
+    drag: 2.3,
+    baseSpeed: 125,
+    boostMul: 1.5,
+    boostAccelMul: 1.6,
     boostLerp: 6.5,
 
     // Форма мембраны.
@@ -63,7 +63,7 @@ export const CONFIG = {
   },
 
   feeding: {
-    reach: 92,
+    reach: 52,
     maxPreyRatio: 0.8,
     normalPreyRatio: 0.5,
     captureTime: 1.65,
