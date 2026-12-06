@@ -189,6 +189,14 @@ const openSpecies = new Set();
 for (let i = 0; i < 200; i++) openSpecies.add(speciesForZone('open', rng).id);
 check('в открытой воде несколько видов', openSpecies.size >= 3, [...openSpecies].join(','));
 
+
+const slowPlayer = new Player({ x: 2000, y: 2000, radius: CONFIG.player.startRadius });
+const freePlayer = new Player({ x: 2000, y: 2000, radius: CONFIG.player.startRadius });
+slowPlayer.capture.holding = true;
+const moveIntent = { x: 1, y: 0, len: 1, boost: false };
+for (let i = 0; i < 90; i++) { slowPlayer.update(STEP, moveIntent); freePlayer.update(STEP, moveIntent); }
+check('во время захвата движение заметно замедляется', slowPlayer.speed < freePlayer.speed * 0.6, `${slowPlayer.speed.toFixed(1)} / ${freePlayer.speed.toFixed(1)}`);
+
 console.log('collisions:');
 const collisions = new CollisionSystem(CONFIG.collision);
 const colPop = new Population(world, CONFIG.population, 777);
@@ -369,6 +377,8 @@ for (let i = 0; i < 120; i++) feederSystem.update(STEP, feeder, feedPop, feedWor
 check('захваченная бактерия исчезает из свободного мира', feedPop.entities.length === 0);
 check('питание не начисляется до завершения переваривания', feeder.energy === energyBefore && feeder.mass === massBefore);
 check('внутри клетки отображается добыча', !!feeder.capture.food);
+check('при захвате добыча удерживается и помечается captured', prey.captured === true && feeder.capture.holding === true);
+
 for (let i = 0; i < 100; i++) feederSystem.update(STEP, feeder, feedPop, feedWorld, true);
 check('после переваривания возвращается энергия', feeder.energy > energyBefore);
 check('после переваривания увеличивается масса', feeder.mass > massBefore);
@@ -399,6 +409,8 @@ const interruptedSystem = new FeedingSystem(CONFIG.feeding);
 for (let i = 0; i < 20; i++) interruptedSystem.update(STEP, interruptedPlayer, interruptedPop, feedWorld, true);
 for (let i = 0; i < 24; i++) interruptedSystem.update(STEP, interruptedPlayer, interruptedPop, feedWorld, false);
 check('отпускание захвата прерывает поглощение', interruptedPop.entities.length === 1 && interruptedSystem.progress === 0);
+check('после отмены захвата добыча освобождается', interruptedPrey.captured !== true);
+
 const forcedPrey = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2535, y: 2500, rng });
 forcedPrey.id = 9004;
 forcedPrey.fade = 1;
