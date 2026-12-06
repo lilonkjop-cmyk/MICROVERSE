@@ -32,6 +32,7 @@ export class Input {
 
     // Кнопка ускорения (справа снизу).
     this.boost = { held: false, id: -1, x: 0, y: 0, r: 0, pulse: 0 };
+    this.capture = { held: false, id: -1, x: 0, y: 0, r: 0 };
 
     this.w = window.innerWidth;
     this.h = window.innerHeight;
@@ -45,6 +46,9 @@ export class Input {
     this.boost.r = Math.max(52, Math.min(78, w * 0.09));
     this.boost.x = w - this.boost.r - 34;
     this.boost.y = h - this.boost.r - 34;
+    this.capture.r = Math.max(42, Math.min(58, w * 0.07));
+    this.capture.x = w - this.capture.r - 34;
+    this.capture.y = h - this.boost.r * 2 - this.capture.r - 58;
   }
 
   onPress(code, fn) {
@@ -73,6 +77,7 @@ export class Input {
       this.pointer.down = false;
       this.stick.active = false;
       this.boost.held = false;
+      this.capture.held = false;
     });
 
     // pointer-события объединяют мышь, перо и палец.
@@ -136,6 +141,12 @@ export class Input {
       return;
     }
 
+    if (Math.hypot(e.clientX - this.capture.x, e.clientY - this.capture.y) <= this.capture.r * 1.35) {
+      this.capture.held = true;
+      this.capture.id = e.pointerId;
+      return;
+    }
+
     if (this._inBoostButton(e.clientX, e.clientY)) {
       this.boost.held = true;
       this.boost.id = e.pointerId;
@@ -161,6 +172,10 @@ export class Input {
       s.mag = clamp(Math.hypot(s.dx, s.dy), 0, 1);
       return;
     }
+    if (this.capture.held && e.pointerId === this.capture.id) {
+      this.capture.held = Math.hypot(e.clientX - this.capture.x, e.clientY - this.capture.y) <= this.capture.r * 1.5;
+      return;
+    }
     if (this.boost.held && e.pointerId === this.boost.id) {
       this.boost.held = this._inBoostButton(e.clientX, e.clientY);
     }
@@ -174,6 +189,10 @@ export class Input {
       s.dx = 0;
       s.dy = 0;
       s.mag = 0;
+    }
+    if (e.pointerId === this.capture.id) {
+      this.capture.held = false;
+      this.capture.id = -1;
     }
     if (e.pointerId === this.boost.id) {
       this.boost.held = false;
@@ -199,13 +218,13 @@ export class Input {
     const ky = (down ? 1 : 0) - (up ? 1 : 0);
     if (kx !== 0 || ky !== 0) {
       const n = normalize(kx, ky);
-      return { x: n.x, y: n.y, len: 1, boost: this.boosting };
+      return { x: n.x, y: n.y, len: 1, boost: this.boosting, capture: this.pointer.down || this.capture.held };
     }
 
     const s = this.stick;
     if (s.active && s.mag > 0.12) {
       const n = normalize(s.dx, s.dy);
-      return { x: n.x, y: n.y, len: s.mag, boost: this.boosting };
+      return { x: n.x, y: n.y, len: s.mag, boost: this.boosting, capture: this.capture.held };
     }
 
     if (this.mode === 'mouse' && this.pointer.moved) {
@@ -216,9 +235,9 @@ export class Input {
         // Чем дальше курсор, тем увереннее движение; у самой клетки — плавный вход.
         const len = clamp((dist - 16) / 90, 0, 1);
         const n = normalize(dx, dy);
-        return { x: n.x, y: n.y, len, boost: this.boosting };
+        return { x: n.x, y: n.y, len, boost: this.boosting, capture: this.pointer.down };
       }
-      return { x: 0, y: 0, len: 0, boost: this.boosting };
+      return { x: 0, y: 0, len: 0, boost: this.boosting, capture: this.pointer.down || this.capture.held };
     }
 
     return { x: 0, y: 0, len: 0, boost: this.boosting };
@@ -231,6 +250,7 @@ export class Input {
       visible: this.mode === 'touch',
       stick: { active: s.active, ox: s.ox, oy: s.oy, dx: s.dx, dy: s.dy, mag: s.mag, r: this.stickRadius },
       boost: { x: this.boost.x, y: this.boost.y, r: this.boost.r, held: this.boost.held },
+      capture: { x: this.capture.x, y: this.capture.y, r: this.capture.r, held: this.capture.held },
     };
   }
 
