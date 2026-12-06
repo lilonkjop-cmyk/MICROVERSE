@@ -87,6 +87,10 @@ export const CONFIG = {
     maxAge: 260,
     maxPopulation: 260,
     remainsLifetime: 34,
+    huntRadius: 22,
+    huntCooldown: 1.35,
+    huntEnergy: 34,
+    remainsNutrient: 16,
   },
 
   collision: {
