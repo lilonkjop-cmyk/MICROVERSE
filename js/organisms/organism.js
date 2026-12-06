@@ -190,7 +190,7 @@ export class Organism {
     const pulse = 0.5 + 0.5 * Math.sin(this.age * 2.1 + this.contractPhase);
     const contraction = threat ? 0.72 : 0.9 + pulse * 0.1;
     const sway = Math.sin(this.age * 0.8 + this.contractPhase) * 2.4;
-    const dx = Math.cos(this.anchorAngle) * (this.radius * 0.55 * contraction);
+    const dx = Math.cos(this.anchorAngle) * (this.radius * 1.4 * contraction);
     const dy = Math.sin(this.anchorAngle) * (this.radius * 0.55 * contraction);
     this.x = this.anchorX + dx + Math.cos(this.anchorAngle + Math.PI / 2) * sway;
     this.y = this.anchorY + dy + Math.sin(this.anchorAngle + Math.PI / 2) * sway;
