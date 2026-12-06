@@ -28,6 +28,12 @@
         <kbd>WASD</kbd> / мышь — движение · удерживай ЛКМ — захват пищи · <kbd>Space</kbd> — импульс · <kbd>F1</kbd> — диагностика
       </div>
 
+
+      <button id="evolution-open" type="button" aria-label="Открыть эволюцию">ЭВОЛЮЦИЯ <span id="evolution-points">0</span></button>
+      <section id="evolution-panel" hidden aria-label="Древо эволюции">
+        <div class="evolution-head"><div><strong>Эволюция клетки</strong><small>Питайся, накапливай очки и выбирай развитие</small></div><button id="evolution-close" type="button">×</button></div>
+        <div id="evolution-content"></div>
+      </section>
       <pre id="debug"></pre>
     </div>
 
