@@ -109,6 +109,7 @@ export class Hud {
       });
       if (nearestThreat) this.zoneEl.textContent += ` · угроза ${Math.round(threatDistance)}`;
     }
+    if (p.toxin > 10) this.zoneEl.textContent += ` · токсины ${Math.round(p.toxin)}%`;
     if (p.capture.active) this.zoneEl.textContent += ' · поглощение';
 
     if (this.debug) {
