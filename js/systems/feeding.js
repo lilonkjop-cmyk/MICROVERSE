@@ -1,16 +1,19 @@
 import { SpatialGrid } from '../core/spatialGrid.js';
 import { clamp } from '../core/math.js';
 
-/**
- * Захват и переваривание пищи игроком.
- * Ищет только добычу в локальном радиусе игрока; органическая взвесь
- * индексируется отдельной сеткой и не перебирается каждый кадр.
- */
 const smooth = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
 
+/**
+ * Захват и переваривание пищи игроком.
+ *
+ * Захват теперь выглядит как обволакивание: клетка вытягивает отросток к добыче
+ * (первые ~30% прогресса), затем втягивает добычу внутрь, где она попадает
+ * в пищеварительную вакуоль и растворяется. Пока добыча удерживается,
+ * она помечена `captured` — столкновения её игнорируют.
+ */
 export class FeedingSystem {
   constructor(cfg) {
     this.cfg = cfg;
@@ -54,8 +57,8 @@ export class FeedingSystem {
     if (!active || player.energy <= 0.5) {
       this._release(player);
       this.progress = Math.max(0, this.progress - dt * 1.4);
+      player.capture.progress = this.progress;
       if (this.progress === 0) this._clear(player);
-      else if (this.target) this._setVisual(player, this.target, this.progress);
       return;
     }
 
@@ -98,23 +101,30 @@ export class FeedingSystem {
     }
   }
 
+  /**
+   * Удерживает добычу: пока отросток тянется (progress < 0.3) добыча на месте,
+   * потом плавно втягивается к точке внутри клетки.
+   */
   _hold(player) {
     const ref = this.target.ref;
     if (!this.hold) {
       const dx = ref.x - player.x;
       const dy = ref.y - player.y;
-      this.hold = { angle: Math.atan2(dy, dx), distance: Math.max(0.001, Math.hypot(dx, dy)) };
+      this.hold = { ang: Math.atan2(dy, dx), d0: Math.max(0.001, Math.hypot(dx, dy)) };
     }
-    const pull = smooth(0.3, 0.92, this.progress);
-    const innerDistance = player.radius * 0.46;
-    const distance = this.hold.distance + (innerDistance - this.hold.distance) * pull;
-    ref.x = player.x + Math.cos(this.hold.angle) * distance;
-    ref.y = player.y + Math.sin(this.hold.angle) * distance;
-    if (ref.vx !== undefined) { ref.vx = 0; ref.vy = 0; }
+    const e = smooth(0.3, 0.92, this.progress);
+    const inner = player.radius * 0.46;
+    const d = this.hold.d0 + (inner - this.hold.d0) * e;
+    ref.x = player.x + Math.cos(this.hold.ang) * d;
+    ref.y = player.y + Math.sin(this.hold.ang) * d;
+    if (ref.vx !== undefined) {
+      ref.vx = 0;
+      ref.vy = 0;
+    }
     ref.captured = true;
-    player.capture.holding = true;
   }
 
+  /** Отпускает добычу (кнопку отпустили, цель потеряна или клетка слишком далеко). */
   _release(player) {
     if (this.target && this.target.ref) this.target.ref.captured = false;
     this.hold = null;
@@ -177,9 +187,11 @@ export class FeedingSystem {
 
   _consume(target, player, population, world) {
     const radius = target.radius;
-    target.ref.captured = false;
     let energy = 3;
     let mass = 1;
+    const angle = this.hold
+      ? this.hold.ang
+      : Math.atan2(target.ref.y - player.y, target.ref.x - player.x);
     if (target.kind === 'organism') {
       const rewards = {
         cocci: [5, 2], bacilli: [5, 2], spirilla: [7, 3],
@@ -197,13 +209,9 @@ export class FeedingSystem {
       this.debrisGrid.rebuild(world.debris);
     }
     const palette = target.kind === 'organism' ? target.ref.species.palette.hull : [224, 202, 150];
-    const angle = this.hold ? this.hold.angle : Math.atan2(target.ref.y - player.y, target.ref.x - player.x);
     this.hold = null;
     player.capture.holding = false;
     player.capture.angle = angle;
-    player.capture.targetX = target.ref.x;
-    player.capture.targetY = target.ref.y;
-    player.capture.targetR = radius;
     player.capture.target = { x: target.ref.x, y: target.ref.y };
     player.capture.food = { radius, color: `rgba(${palette.join(',')},0.88)` };
     player.capture.progress = 1;
