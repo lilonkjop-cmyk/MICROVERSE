@@ -1,6 +1,7 @@
 import { SpatialGrid } from '../core/spatialGrid.js';
 import { Organism } from '../organisms/organism.js';
 import { clamp, TAU } from '../core/math.js';
+import { SPECIES } from '../data/species.js';
 
 export class EcosystemSystem {
   constructor(cfg) {
@@ -165,6 +166,12 @@ export class EcosystemSystem {
   }
 
   _hasReproductionSpace(parent, entities) {
+    const densityTotal = SPECIES.reduce((sum, species) => sum + (species.density || 0), 0);
+    const speciesCap = Math.max(5, Math.ceil(this.cfg.maxPopulation * (parent.species.density || 0.1) / densityTotal * 2));
+    let speciesCount = 0;
+    for (const other of entities) {
+      if (other.species.id === parent.species.id && ++speciesCount >= speciesCap) return false;
+    }
     const radius = Math.max(72, parent.radius * 5.5);
     const radius2 = radius * radius;
     let neighbors = 0;
