@@ -81,6 +81,23 @@ export class Hud {
 
     const zone = game.world.zoneAt(p.x, p.y);
     this.zoneEl.textContent = zone ? zone.type.name : 'открытая вода';
+    if (p.evolution?.senseFood) {
+      const nutrient = zone ? Math.round(zone.influence * 100) : 0;
+      this.zoneEl.textContent += ` · питательность ${nutrient}%`;
+    }
+    if (p.evolution?.senseRange || p.evolution?.senseThreat) {
+      const range = 150 * (p.evolution.senseRange || 1);
+      let nearestThreat = null;
+      let threatDistance = range;
+      game.population.grid.queryCircle(p.x, p.y, range, (other) => {
+        const ratio = other.radius / Math.max(1, p.radius);
+        const threshold = p.evolution.senseThreat ? 1.35 : 1.85;
+        if (ratio <= threshold) return;
+        const distance = Math.hypot(other.x - p.x, other.y - p.y);
+        if (distance < threatDistance) { threatDistance = distance; nearestThreat = other; }
+      });
+      if (nearestThreat) this.zoneEl.textContent += ` · угроза ${Math.round(threatDistance)}`;
+    }
     if (p.capture.active) this.zoneEl.textContent += ' · поглощение';
 
     if (this.debug) {
