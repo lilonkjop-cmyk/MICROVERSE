@@ -153,7 +153,7 @@ export class CellRenderer {
       const dist = Math.hypot(tx, ty);
       if (dist > 1) {
         const a = Math.atan2(ty, tx);
-        const reach = Math.min(dist, R * (1.25 + player.capture.progress * 1.2));
+        const reach = Math.min(dist, R * (1.25 + player.capture.progress * 2.6));
         const spread = 0.38 + 0.22 * Math.sin(player.capture.phase);
         ctx.save();
         ctx.lineCap = 'round';
