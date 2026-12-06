@@ -31,7 +31,8 @@ export class OrganismAI {
       const organism = entities[i];
       organism.aiClock = (organism.aiClock || 0) - dt;
       if (organism.aiClock > 0) continue;
-      organism.aiClock = (this.cfg.thinkInterval || 0.24) * (0.75 + (organism.id % 7) * 0.07);
+      const thinkScale = organism.species.behavior?.think ?? 1;
+      organism.aiClock = (this.cfg.thinkInterval || 0.24) * thinkScale * (0.75 + (organism.id % 7) * 0.07);
       this._decide(organism, population.grid, player, world);
     }
   }
