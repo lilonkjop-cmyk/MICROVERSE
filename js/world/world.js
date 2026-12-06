@@ -50,6 +50,7 @@ export class World {
         y: rng.range(this.margin, this.height - this.margin),
         r: rng.range(420, 1180),
         strength: type.strength * rng.range(0.7, 1.35),
+        nutrients: 0,
         drift: rng.range(0.02, 0.07),
         phase: rng.range(0, TAU),
       });
@@ -100,6 +101,11 @@ export class World {
       if (d.decay !== undefined) {
         d.decay -= dt;
         if (d.decay <= 0) {
+          if (d.remains) {
+            const patch = this.zoneAt(d.x, d.y);
+            if (patch && patch.patch) patch.patch.nutrients = (patch.patch.nutrients || 0) + (d.nutrientValue || 16);
+            else this.nutrientPool = (this.nutrientPool || 0) + (d.nutrientValue || 16);
+          }
           this.debris.splice(i, 1);
           continue;
         }
@@ -164,7 +170,7 @@ export class World {
         best = p;
       }
     }
-    return best ? { ...best, influence: bestScore } : null;
+    return best ? { ...best, patch: best, influence: bestScore } : null;
   }
 
   /** Мягкие границы: организм не может выплыть за пределы карты. */
