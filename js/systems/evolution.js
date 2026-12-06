@@ -66,6 +66,7 @@ export class EvolutionSystem {
       speed: this.has('move_speed') ? 1.12 : 1,
       accel: this.has('move_accel') ? 1.18 : 1,
       boost: this.has('move_boost') ? 1.2 : 1,
+      boostEfficiency: this.has('move_boost') ? 1.5 : 1,
       captureSpeed: this.has('feed_capture') ? 1.18 : 1,
       digestEnergy: this.has('feed_digest') ? 1.2 : 1,
       preyRatio: this.has('feed_size') ? 0.9 : 0.8,
