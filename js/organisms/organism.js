@@ -31,6 +31,13 @@ export class Organism {
     this.mode = 'run';
     this.timer = 0;
 
+    // Состояние восприятия; решение обновляет OrganismAI с редким тиком.
+    this.aiClock = (this.id || 0) * 0.013;
+    this.aiState = 'wander';
+    this.aiSteering = null;
+    this.aiThreat = 0;
+    this.hunger = 0.35;
+
     // Глубина в толще воды: ближние крупнее и контрастнее, дальние тусклее.
     // Дёшево заменяет дорогое размытие и сразу даёт объём сцене.
     this.depth = 0.3 + rng() * 0.7;
@@ -136,6 +143,7 @@ export class Organism {
     else if (motor === 'glide') this._glide(dt);
     else this._drift(dt);
 
+    this._applyAISteering(dt);
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
@@ -152,6 +160,22 @@ export class Organism {
       // Медленная колония не «плывёт», но всё равно поворачивается.
       this.angle += this.spin * dt;
     }
+  }
+
+  /** Мягко корректирует курс, не ломая характерную моторику вида. */
+  _applyAISteering(dt) {
+    const steer = this.aiSteering;
+    if (!steer) return;
+    const speed = this.speed;
+    if (speed < 0.15) return;
+    const current = Math.atan2(this.vy, this.vx);
+    const desired = Math.atan2(steer.y, steer.x);
+    const turnRate = steer.urgency > 0.8 ? 2.8 : 1.25;
+    const next = current + angleDelta(current, desired) * (1 - Math.exp(-turnRate * dt));
+    const blend = steer.urgency > 0.8 ? 0.92 : 0.78;
+    const targetSpeed = Math.min(this.maxSpeed, speed);
+    this.vx = Math.cos(next) * targetSpeed * blend + this.vx * (1 - blend);
+    this.vy = Math.sin(next) * targetSpeed * blend + this.vy * (1 - blend);
   }
 
   /** Пассивный дрейф: мелкие клетки почти не плавают, их носит вода. */
