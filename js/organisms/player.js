@@ -101,7 +101,12 @@ export class Player {
     this.px = this.x;
     this.py = this.y;
 
-    this.boost = damp(this.boost, intent && intent.boost ? 1 : 0, cfg.boostLerp, dt);
+    const wantsBoost = !!(intent && intent.boost && this.energy > 0.5);
+    this.boost = damp(this.boost, wantsBoost ? 1 : 0, cfg.boostLerp, dt);
+    if (wantsBoost && this.boost > 0.15) {
+      const boostEfficiency = this.evolution.boostEfficiency || 1;
+      this.energy = Math.max(0, this.energy - dt * 1.8 / boostEfficiency);
+    }
 
     const amount = intent ? clamp(intent.len, 0, 1) : 0;
     if (amount > 0.02) {
