@@ -365,6 +365,12 @@ const hostEnergy = host.energy;
 parasiteEco.update(0.6, parasitePop, { debris: [], patches: [], zoneAt: () => null });
 check('паразит прикрепляется к хозяину', parasite.attachedHost === host);
 check('паразит постепенно истощает хозяина', host.energy < hostEnergy);
+const predatorNearParasite = new Organism({ species: SPECIES_BY_ID.get('predatoryCoccus'), x: 3650, y: 3600, rng });
+predatorNearParasite.id = 1203; predatorNearParasite.fade = 1;
+const dangerPop = { entities: [parasite, host, predatorNearParasite], grid: new SpatialGrid(160) };
+dangerPop.grid.rebuild(dangerPop.entities);
+new OrganismAI({ ...CONFIG.ai, senseRadius: 180 }).update(STEP, dangerPop, { x: 5000, y: 5000, radius: 26 }, { debris: [], zoneAt: () => null });
+check('паразит избегает слишком крупного хищника', parasite.aiState === 'flee', parasite.aiState);
 
 
 console.log('species behavior profiles:');
