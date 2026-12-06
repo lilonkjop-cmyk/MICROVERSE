@@ -4,6 +4,7 @@ import { Population } from './world/population.js';
 import { CollisionSystem } from './systems/collisions.js';
 import { OrganismAI } from './systems/organismAI.js';
 import { FeedingSystem } from './systems/feeding.js';
+import { EcosystemSystem } from './systems/ecosystem.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { Renderer } from './render/renderer.js';
@@ -41,6 +42,7 @@ export class Game {
     this.collisions = new CollisionSystem(CONFIG.collision);
     this.organismAI = new OrganismAI(CONFIG.ai);
     this.feeding = new FeedingSystem(CONFIG.feeding);
+    this.ecosystem = new EcosystemSystem(CONFIG.ecosystem);
 
     this.renderer = new Renderer(canvas);
     this.input = new Input(canvas);
