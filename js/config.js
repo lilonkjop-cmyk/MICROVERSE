@@ -72,6 +72,23 @@ export const CONFIG = {
     digestDuration: 1.2,
   },
 
+  ecosystem: {
+    metabolism: 0.16,
+    foodEnergy: 24,
+    eatRadius: 11,
+    minimumFoodRadius: 7,
+    foodGridCell: 180,
+    foodGridRefresh: 0.55,
+    reproductionEnergy: 86,
+    reproductionCost: 43,
+    offspringEnergy: 43,
+    minimumReproductionAge: 18,
+    reproductionInterval: 14,
+    maxAge: 260,
+    maxPopulation: 260,
+    remainsLifetime: 34,
+  },
+
   collision: {
     enabled: true,
     stiffness: 0.55,       // какая доля перекрытия исправляется за кадр
