@@ -41,6 +41,49 @@ export class Organism {
     // Крупные структуры: колонии, нити, цепочки.
     this.scale = 0.85 + rng() * 0.3;
     this._buildStructure(rng);
+    this._buildColliders();
+  }
+
+  /**
+   * Физическое тело: набор кругов вдоль оси организма.
+   * Один круг — шарик, два — палочка, несколько — нить или цепочка.
+   */
+  _buildColliders() {
+    const species = this.species;
+    const morph = species.morph;
+    const r = species.radius;
+    const cols = [];
+
+    if (morph === 'filament' || morph === 'cyanobacteria') {
+      const len = this.segLen * this.segments * this.scale;
+      const cr = r * 1.2 * this.scale;
+      const spacing = cr * 1.45;
+      const count = Math.min(12, Math.max(2, Math.ceil(len / spacing)));
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1) - 0.5;
+        cols.push({ x: t * len, r: cr });
+      }
+    } else if (morph === 'colony') {
+      cols.push({ x: 0, r: r * 2.15 * this.scale });
+    } else if (species.lengthMul) {
+      const len = r * species.lengthMul * this.scale;
+      const off = Math.max(0, len - r * 1.2);
+      cols.push({ x: -off, r: r * this.scale });
+      cols.push({ x: off, r: r * this.scale });
+    } else {
+      cols.push({ x: 0, r: r * this.scale });
+    }
+
+    let broad = 0;
+    let area = 0;
+    for (const c of cols) {
+      broad = Math.max(broad, Math.abs(c.x) + c.r);
+      area += Math.PI * c.r * c.r;
+    }
+
+    this.colliders = cols;
+    this.broadRadius = broad;
+    this.mass = area;
   }
 
   /** Колония — много клеток как одно тело; нить — цепочка сегментов. */

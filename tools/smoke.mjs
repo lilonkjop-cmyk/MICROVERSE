@@ -11,6 +11,7 @@ import { Camera } from '../js/camera.js';
 import { SpatialGrid } from '../js/core/spatialGrid.js';
 import { Organism } from '../js/organisms/organism.js';
 import { Population } from '../js/world/population.js';
+import { CollisionSystem } from '../js/systems/collisions.js';
 import { SPECIES, SPECIES_BY_ID, speciesForZone } from '../js/data/species.js';
 import { makeRng } from '../js/core/rng.js';
 import { CONFIG } from '../js/config.js';
@@ -184,6 +185,63 @@ check('колониальные виды живут в колониях', colony
 const openSpecies = new Set();
 for (let i = 0; i < 200; i++) openSpecies.add(speciesForZone('open', rng).id);
 check('в открытой воде несколько видов', openSpecies.size >= 3, [...openSpecies].join(','));
+
+console.log('collisions:');
+const collisions = new CollisionSystem(CONFIG.collision);
+const colPop = new Population(world, CONFIG.population, 777);
+const dummyPlayer = { x: 5000, y: 5000, vx: 0, vy: 0, radius: 26 };
+
+// Два тела, стоящие друг в друге, должны разъехаться.
+const bodyA = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3000, y: 3000, rng });
+bodyA.fade = 1;
+const bodyB = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3001.5, y: 3000, rng });
+bodyB.fade = 1;
+bodyA.id = 1;
+bodyB.id = 2;
+colPop.entities.length = 0;
+colPop.entities.push(bodyA, bodyB);
+colPop.grid.rebuild(colPop.entities);
+const before = Math.hypot(bodyA.x - bodyB.x, bodyA.y - bodyB.y);
+collisions.resolve(colPop, dummyPlayer, world);
+const after = Math.hypot(bodyA.x - bodyB.x, bodyA.y - bodyB.y);
+check('перекрывающиеся тела расталкиваются', after > before + 1, `${before.toFixed(2)} -> ${after.toFixed(2)}`);
+
+// Игрок тяжёлый: клетку отбрасывает, его самого почти нет.
+const pebble = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3022, y: 3000, rng });
+pebble.fade = 1;
+pebble.id = 3;
+colPop.entities.length = 0;
+colPop.entities.push(pebble);
+colPop.grid.rebuild(colPop.entities);
+const playerBody = { x: 3000, y: 3000, vx: 0, vy: 0, radius: 26 };
+collisions.resolve(colPop, playerBody, world);
+check('игрок отталкивает клетку', pebble.x > 3022.5, `x=${pebble.x.toFixed(2)}`);
+check('игрок почти не сдвигается', Math.abs(playerBody.x - 3000) < 1, `dx=${(playerBody.x - 3000).toFixed(2)}`);
+
+// Круги нити должны перекрываться, иначе тело будет «дырявым».
+const fil = new Organism({ species: SPECIES_BY_ID.get('filamentous'), x: 3000, y: 3000, rng });
+let gapsOk = true;
+for (let i = 1; i < fil.colliders.length; i++) {
+  const prev = fil.colliders[i - 1];
+  const cur = fil.colliders[i];
+  if (cur.x - prev.x >= prev.r + cur.r) gapsOk = false;
+}
+check('круги нити без разрывов', gapsOk, `${fil.colliders.length} circles`);
+
+// Границы мира соблюдаются и после расталкивания.
+const edgeBody = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 5, y: 5, rng });
+edgeBody.id = 9;
+const edgeBody2 = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 6, y: 5, rng });
+edgeBody2.id = 10;
+colPop.entities.length = 0;
+colPop.entities.push(edgeBody, edgeBody2);
+colPop.grid.rebuild(colPop.entities);
+collisions.resolve(colPop, dummyPlayer, world);
+check(
+  'тела остаются в мире после толчков',
+  edgeBody.x >= 4 && edgeBody2.x >= 4,
+  `${edgeBody.x.toFixed(1)}/${edgeBody2.x.toFixed(1)}`
+);
 
 console.log('population:');
 const pop = new Population(world, CONFIG.population, 4242);

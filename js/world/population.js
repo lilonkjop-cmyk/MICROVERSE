@@ -21,6 +21,7 @@ export class Population {
     this.time = 0;
     this.spawned = 0;
     this.removed = 0;
+    this.nextId = 0;
   }
 
   get count() {
@@ -84,6 +85,7 @@ export class Population {
       const zone = world.zoneAt(x, y);
       const species = speciesForZone(zone ? zone.type.id : 'open', rng);
       const organism = new Organism({ species, x, y, rng });
+      organism.id = ++this.nextId;
 
       this.entities.push(organism);
       this.spawned++;

@@ -49,6 +49,7 @@ export class Hud {
         `vx ${p.vx.toFixed(0)}  vy ${p.vy.toFixed(0)}\n` +
         `boost ${p.boost.toFixed(2)}  pts ${p.outline().length}\n` +
         `render ${game.renderMs.toFixed(2)} ms  bodies ${game.population.count}\n` +
+        `contacts ${game.collisions.contacts}  checks ${game.collisions.checks}\n` +
         `${census}\n` +
         `grid ${game.population.grid.cells.size} cells  motes ${game.world.motes.length}`;
     }

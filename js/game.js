@@ -1,6 +1,7 @@
 import { World } from './world/world.js';
 import { Player } from './organisms/player.js';
 import { Population } from './world/population.js';
+import { CollisionSystem } from './systems/collisions.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { Renderer } from './render/renderer.js';
@@ -35,6 +36,7 @@ export class Game {
 
     this.population = new Population(this.world, CONFIG.population);
     this.population.prefill(this.camera);
+    this.collisions = new CollisionSystem(CONFIG.collision);
 
     this.renderer = new Renderer(canvas);
     this.input = new Input(canvas);
@@ -79,9 +81,10 @@ export class Game {
     p.x = clamp(p.x, 6, this.world.width - 6);
     p.y = clamp(p.y, 6, this.world.height - 6);
 
-    this.camera.update(dt, p);
     this.world.update(dt);
     this.population.update(dt, this.camera);
+    this.collisions.resolve(this.population, this.player, this.world);
+    this.camera.update(dt, p);
     this.input.tick(dt);
   }
 
