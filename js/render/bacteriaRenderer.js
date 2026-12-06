@@ -407,6 +407,25 @@ export class BacteriaRenderer {
       if (e.x < left || e.x > right || e.y < top || e.y > bottom) continue;
 
       const morph = e.species.morph;
+      if (e.species.id === 'vorticella') {
+        const ax = e.anchorX ?? e.x;
+        const ay = e.anchorY ?? e.y;
+        ctx.save();
+        ctx.globalAlpha = e.fade * (0.5 + e.depth * 0.42);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo((ax + e.x) * 0.5 + Math.sin(time + e.contractPhase) * 2,
+          (ay + e.y) * 0.5, e.x, e.y);
+        ctx.strokeStyle = rgba(e.species.palette.core, 0.72);
+        ctx.lineWidth = Math.max(1.2, e.radius * 0.12);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ax, ay, Math.max(2, e.radius * 0.16), 0, TAU);
+        ctx.fillStyle = rgba(e.species.palette.rim, 0.7);
+        ctx.fill();
+        ctx.restore();
+      }
       if (morph === 'colony') {
         this._drawColony(ctx, e, time);
         continue;
