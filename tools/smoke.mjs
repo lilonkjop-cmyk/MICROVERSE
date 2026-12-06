@@ -181,7 +181,7 @@ check('нить не разгоняется', filament.speed <= filament.maxSpee
 const cyano = new Organism({ species: SPECIES_BY_ID.get('cyanobacteria'), x: 2000, y: 2000, rng });
 check('цианобактерия — короткая цепочка', cyano.segments >= 4 && cyano.segments <= 8, `${cyano.segments}`);
 
-check('в каталоге десять видов', SPECIES.length === 10, `${SPECIES.length}`);
+check('в каталоге двенадцать видов', SPECIES.length === 12, `${SPECIES.length}`);
 check('добавлены простейшие с отдельными силуэтами', SPECIES_BY_ID.get('predatoryCiliate').morph === 'ciliate' && SPECIES_BY_ID.get('predatoryCoccus').morph === 'amoeboid');
 const colonySpecies = [SPECIES_BY_ID.get('colonialCocci'), SPECIES_BY_ID.get('filamentous')];
 check('колониальные виды живут в колониях', colonySpecies.every((s) => s.zones.includes('colony')));
@@ -351,6 +351,20 @@ hunter.x = 3320; hunter.y = 3300;
 huntSystem.update(STEP, huntPop, { debris: [], patches: [], zoneAt: () => null });
 check('хищник съедает подходящую бактерию', huntPop.entities.length === 1 && huntPop.entities[0] === hunter && huntSystem.stats.hunts === 1);
 check('после охоты хищник получает энергию', hunter.energy > 52);
+
+const parasite = new Organism({ species: SPECIES_BY_ID.get('parasiticBacillus'), x: 3600, y: 3600, rng });
+const host = new Organism({ species: SPECIES_BY_ID.get('predatoryCiliate'), x: 3620, y: 3600, rng });
+parasite.id = 1201; host.id = 1202; parasite.fade = host.fade = 1;
+const parasitePop = { entities: [parasite, host], grid: new SpatialGrid(160) };
+parasitePop.grid.rebuild(parasitePop.entities);
+new OrganismAI({ ...CONFIG.ai, senseRadius: 180 }).update(STEP, parasitePop, { x: 5000, y: 5000, radius: 26 }, { debris: [], zoneAt: () => null });
+check('паразит находит более крупного хозяина', parasite.aiState === 'parasite' && parasite.parasiteTarget === host, parasite.aiState);
+const parasiteEco = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0 });
+parasiteEco.update(STEP, parasitePop, { debris: [], patches: [], zoneAt: () => null });
+const hostEnergy = host.energy;
+parasiteEco.update(0.6, parasitePop, { debris: [], patches: [], zoneAt: () => null });
+check('паразит прикрепляется к хозяину', parasite.attachedHost === host);
+check('паразит постепенно истощает хозяина', host.energy < hostEnergy);
 
 
 console.log('species behavior profiles:');
