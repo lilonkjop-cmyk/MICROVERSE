@@ -240,7 +240,7 @@ export class Input {
       return { x: 0, y: 0, len: 0, boost: this.boosting, capture: this.pointer.down || this.capture.held };
     }
 
-    return { x: 0, y: 0, len: 0, boost: this.boosting };
+    return { x: 0, y: 0, len: 0, boost: this.boosting, capture: this.capture.held };
   }
 
   /** Данные для отрисовки тач-интерфейса. */
