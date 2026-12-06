@@ -366,6 +366,17 @@ const interruptedSystem = new FeedingSystem(CONFIG.feeding);
 for (let i = 0; i < 20; i++) interruptedSystem.update(STEP, interruptedPlayer, interruptedPop, feedWorld, true);
 for (let i = 0; i < 24; i++) interruptedSystem.update(STEP, interruptedPlayer, interruptedPop, feedWorld, false);
 check('отпускание захвата прерывает поглощение', interruptedPop.entities.length === 1 && interruptedSystem.progress === 0);
+const forcedPrey = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2535, y: 2500, rng });
+forcedPrey.id = 9004;
+forcedPrey.fade = 1;
+const forcedPop = { entities: [forcedPrey], grid: new SpatialGrid(CONFIG.population.gridCell) };
+forcedPop.grid.rebuild(forcedPop.entities);
+const forcedPlayer = new Player({ x: 2500, y: 2500, radius: CONFIG.player.startRadius });
+const forcedSystem = new FeedingSystem(CONFIG.feeding);
+for (let i = 0; i < 18; i++) forcedSystem.update(STEP, forcedPlayer, forcedPop, feedWorld, true);
+check('прерывание извне отменяет незавершённый захват', forcedSystem.interrupt(forcedPlayer) && forcedSystem.progress === 0 && forcedPop.entities.length === 1);
+check('после внешнего прерывания отростки захвата скрыты', forcedPlayer.capture.active === false);
+
 
 console.log(failed === 0 ? '\\nВСЕ ПРОВЕРКИ ПРОЙДЕНЫ' : `\\nПРОВАЛЕНО: ${failed}`);
 process.exit(failed === 0 ? 0 : 1);
