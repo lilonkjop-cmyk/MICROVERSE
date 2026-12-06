@@ -3,6 +3,7 @@ import { Player } from './organisms/player.js';
 import { Population } from './world/population.js';
 import { CollisionSystem } from './systems/collisions.js';
 import { OrganismAI } from './systems/organismAI.js';
+import { FeedingSystem } from './systems/feeding.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { Renderer } from './render/renderer.js';
@@ -39,6 +40,7 @@ export class Game {
     this.population.prefill(this.camera);
     this.collisions = new CollisionSystem(CONFIG.collision);
     this.organismAI = new OrganismAI(CONFIG.ai);
+    this.feeding = new FeedingSystem(CONFIG.feeding);
 
     this.renderer = new Renderer(canvas);
     this.input = new Input(canvas);
@@ -87,6 +89,7 @@ export class Game {
     this.population.update(dt, this.camera);
     this.organismAI.update(dt, this.population, this.player, this.world);
     this.collisions.resolve(this.population, this.player, this.world);
+    this.feeding.update(dt, this.player, this.population, this.world, intent.capture);
     this.camera.update(dt, p);
     this.input.tick(dt);
   }
@@ -100,7 +103,8 @@ export class Game {
       alpha,
       this.time,
       this.input,
-      this.population
+      this.population,
+      this.feeding
     );
     const ms = performance.now() - t0;
     this.renderMs = this.renderMs ? this.renderMs + (ms - this.renderMs) * 0.15 : ms;
