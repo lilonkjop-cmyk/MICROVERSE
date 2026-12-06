@@ -269,6 +269,7 @@ aiSmall.id = 101;
 aiSmall.fade = 1;
 const aiThreat = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 2250, y: 2200, rng });
 aiThreat.id = 102;
+aiThreat.radius = 12;
 aiThreat.fade = 1;
 const aiPop = { entities: [aiSmall, aiThreat], grid: new SpatialGrid(160) };
 aiPop.grid.rebuild(aiPop.entities);
