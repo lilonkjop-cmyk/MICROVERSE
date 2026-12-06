@@ -34,7 +34,8 @@ export class EcosystemSystem {
       if (organism.energy >= this.cfg.reproductionEnergy &&
           organism.age >= this.cfg.minimumReproductionAge &&
           organism.reproductionClock <= 0 &&
-          entities.length < this.cfg.maxPopulation) {
+          entities.length < this.cfg.maxPopulation &&
+          this._hasReproductionSpace(organism, entities)) {
         this._reproduce(organism, population);
         changedPopulation = true;
       }
@@ -161,6 +162,19 @@ export class EcosystemSystem {
     organism.energy = Math.min(organism.maxEnergy, organism.energy + this.cfg.foodEnergy);
     organism.hunger = clamp(1 - organism.energy / organism.maxEnergy, 0.1, 1);
     this.stats.eaten++;
+  }
+
+  _hasReproductionSpace(parent, entities) {
+    const radius = Math.max(72, parent.radius * 5.5);
+    const radius2 = radius * radius;
+    let neighbors = 0;
+    for (const other of entities) {
+      if (other === parent) continue;
+      const dx = other.x - parent.x;
+      const dy = other.y - parent.y;
+      if (dx * dx + dy * dy < radius2 && ++neighbors >= 8) return false;
+    }
+    return true;
   }
 
   _reproduce(parent, population) {
