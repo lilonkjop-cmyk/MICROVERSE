@@ -46,6 +46,9 @@ export class OrganismAI {
     let crowdX = 0;
     let crowdY = 0;
     let crowdCount = 0;
+    let groupX = 0;
+    let groupY = 0;
+    let groupCount = 0;
 
     grid.queryCircle(self.x, self.y, radius, (other) => {
       if (other === self) return;
@@ -59,6 +62,12 @@ export class OrganismAI {
         crowdX -= dx / d * (1 - d / (radius * 0.42));
         crowdY -= dy / d * (1 - d / (radius * 0.42));
         crowdCount++;
+      }
+
+      if (other.species.id === self.species.id && d < radius * 0.72) {
+        groupX += dx / d;
+        groupY += dy / d;
+        groupCount++;
       }
 
       const sizeRatio = (other.radius || 1) / Math.max(1, self.radius);
@@ -105,6 +114,7 @@ export class OrganismAI {
     // случайной ветке. При равенстве остаётся естественное блуждание.
     const fleeUtility = safetyUtility * 1.35;
     const forageUtility = Math.max(foodUtility, zoneUtility);
+    const crowdUtility = crowdCount > 0 ? Math.hypot(crowdX, crowdY) * (profile.crowd ?? 1) : 0;
     let state = 'wander';
     let vx = 0;
     let vy = 0;
@@ -121,16 +131,20 @@ export class OrganismAI {
       state = 'forage';
       vx = zone.x - self.x;
       vy = zone.y - self.y;
-    } else if (crowdCount > 0 && Math.hypot(crowdX, crowdY) > 0.8) {
+    } else if (groupCount > 0 && groupUtility > 0.08 && groupUtility > forageUtility * 0.72) {
+      state = 'group';
+      vx = -groupX;
+      vy = -groupY;
+    } else if (crowdCount > 0 && crowdUtility > 0.8) {
       state = 'space';
-      vx = crowdX;
-      vy = crowdY;
+      vx = crowdX * (profile.crowd ?? 1);
+      vy = crowdY * (profile.crowd ?? 1);
     }
 
     const length = Math.hypot(vx, vy);
     self.aiState = state;
     self.aiSteering = length > 0.001
-      ? { x: vx / length, y: vy / length, urgency: state === 'flee' ? 1 : 0.55 }
+      ? { x: vx / length, y: vy / length, urgency: state === 'flee' ? 1 : 0.55, strength: profile.steering ?? 1 }
       : null;
     self.aiThreat = clamp(threatScore, 0, 1);
     this.decisions++;
