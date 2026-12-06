@@ -297,6 +297,7 @@ console.log('species behavior profiles:');
 const profileIds = ['cocci', 'bacilli', 'spirilla', 'colonialCocci', 'filamentous', 'cyanobacteria'];
 check('у всех шести видов есть профиль поведения', profileIds.every((id) => !!SPECIES_BY_ID.get(id).behavior), profileIds.filter((id) => !SPECIES_BY_ID.get(id).behavior).join(','));
 check('бациллы активнее ищут пищу, чем кокки', SPECIES_BY_ID.get('bacilli').behavior.forage > SPECIES_BY_ID.get('cocci').behavior.forage);
+check('спириллы принимают решения чаще, чем нити', SPECIES_BY_ID.get('spirilla').behavior.think < SPECIES_BY_ID.get('filamentous').behavior.think);
 check('спириллы меньше избегают тесноты', SPECIES_BY_ID.get('spirilla').behavior.crowd < SPECIES_BY_ID.get('cocci').behavior.crowd);
 check('колониальные кокки стремятся держаться вместе', SPECIES_BY_ID.get('colonialCocci').behavior.group > 1);
 check('нити слабо меняют собственный курс', SPECIES_BY_ID.get('filamentous').behavior.steering < 0.3);
