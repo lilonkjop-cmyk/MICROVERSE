@@ -53,6 +53,15 @@ export const CONFIG = {
     gridCell: 160,         // ячейка пространственной сетки
   },
 
+  ai: {
+    senseRadius: 150,
+    thinkInterval: 0.24,
+    foodGridCell: 180,
+    foodGridRefresh: 0.75,
+    threatSizeRatio: 1.85,
+    minFoodRadius: 7,
+  },
+
   collision: {
     enabled: true,
     stiffness: 0.55,       // какая доля перекрытия исправляется за кадр
