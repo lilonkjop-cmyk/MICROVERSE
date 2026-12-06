@@ -91,7 +91,7 @@ export class SurvivalSystem {
 
   _damage(player, amount, stat) {
     if (!(amount > 0) || player.dead) return;
-    const defense = player.evolution?.damageReduction || 1;
+    const defense = stat === 'predatorHits' ? 1 / Math.sqrt(player.evolution?.collisionMass || 1) : 1;
     const applied = amount * defense;
     player.health = Math.max(0, player.health - applied);
     this.stats.damage += applied;
