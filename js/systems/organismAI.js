@@ -104,11 +104,17 @@ export class OrganismAI {
     });
 
     const zone = world.zoneAt(self.x, self.y);
+    const profile = self.species.behavior || {};
     const hunger = self.hunger = clamp((self.hunger || 0.35) + 0.0025, 0.1, 1);
-    const safetyUtility = clamp(threatScore, 0, 1.4);
-    const foodUtility = food ? hunger * (1 - foodDistance / radius) : 0;
-    const zoneUtility = zone && ['organic', 'colony', 'biofilm'].includes(zone.type.id)
-      ? zone.influence * hunger * 0.42
+    const safetyUtility = clamp(threatScore * (profile.threat ?? 1), 0, 1.4);
+    const foodUtility = food ? hunger * (1 - foodDistance / radius) * (profile.forage ?? 1) : 0;
+    const zoneWeight = zone
+      ? (profile.zones?.[zone.type.id] ?? (['organic', 'colony', 'biofilm'].includes(zone.type.id) ? 0.7 : 0.25))
+      : 0;
+    const zoneUtility = zone ? zone.influence * hunger * 0.42 * (profile.zone ?? 1) * zoneWeight : 0;
+    const groupLength = Math.hypot(groupX, groupY);
+    const groupUtility = groupCount > 0
+      ? Math.min(1, groupLength / groupCount) * (profile.group ?? 0)
       : 0;
 
     // Utility AI: выбираем действие по наибольшей полезности, а не по
