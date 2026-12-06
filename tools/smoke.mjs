@@ -524,5 +524,20 @@ check('прерывание извне отменяет незавершённы
 check('после внешнего прерывания отростки захвата скрыты', forcedPlayer.capture.active === false);
 
 
+console.log('long-running ecosystem:');
+const longWorld = new World();
+const longPop = new Population(longWorld, CONFIG.population, 20261206);
+const longCamera = { x: longWorld.center.x, y: longWorld.center.y };
+longPop.prefill(longCamera);
+const longAI = new OrganismAI(CONFIG.ai);
+const longEco = new EcosystemSystem(CONFIG.ecosystem);
+const longPlayer = { x: longCamera.x, y: longCamera.y, radius: CONFIG.player.startRadius };
+for (let i = 0; i < 3600; i++) {
+  longPop.update(1 / 30, longCamera);
+  longAI.update(1 / 30, longPop, longPlayer, longWorld);
+  longEco.update(1 / 30, longPop, longWorld);
+}
+check('экосистема сохраняет рабочую численность после 120 секунд симуляции', longPop.count >= CONFIG.population.target * 0.5 && longPop.count <= CONFIG.ecosystem.maxPopulation, `count=${longPop.count}`);
+check('длительная симуляция не превышает общий предел популяции', longPop.count <= CONFIG.ecosystem.maxPopulation);
 console.log(failed === 0 ? '\\nВСЕ ПРОВЕРКИ ПРОЙДЕНЫ' : `\\nПРОВАЛЕНО: ${failed}`);
 process.exit(failed === 0 ? 0 : 1);
