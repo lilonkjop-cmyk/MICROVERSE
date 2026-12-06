@@ -16,6 +16,7 @@ import { OrganismAI } from '../js/systems/organismAI.js';
 import { FeedingSystem } from '../js/systems/feeding.js';
 import { EcosystemSystem } from '../js/systems/ecosystem.js';
 import { EvolutionSystem, EVOLUTION_BRANCHES } from '../js/systems/evolution.js';
+import { SurvivalSystem, ENVIRONMENT_PROFILES } from '../js/systems/survival.js';
 import { Game } from '../js/game.js';
 import { SPECIES, SPECIES_BY_ID, speciesForZone } from '../js/data/species.js';
 import { makeRng } from '../js/core/rng.js';
@@ -599,10 +600,50 @@ const loopGame = {
 Game.prototype.step.call(loopGame, STEP);
 check('автономная экосистема вызывается после ИИ и до столкновений',
   loopEvents.indexOf('ai') < loopEvents.indexOf('ecosystem') &&
-  loopEvents.indexOf('ecosystem') < loopEvents.indexOf('collisions'),
+  loopEvents.indexOf('ecosystem') < loopEvents.indexOf('survival') &&
+  loopEvents.indexOf('survival') < loopEvents.indexOf('collisions'),
   loopEvents.join(' → '));
 check('игровой цикл доходит до питания игрока и ввода',
   loopEvents.includes('feeding') && loopEvents.at(-1) === 'input');
+
+
+console.log('survival and hazards:');
+check('для всех шести микрозон заданы параметры кислорода и токсичности',
+  ['open','organic','colony','biofilm','mineral','deep'].every(id => Number.isFinite(ENVIRONMENT_PROFILES[id]?.oxygen) && Number.isFinite(ENVIRONMENT_PROFILES[id]?.toxin)));
+const hazardWorld = { zoneAt: () => ({ type: { id: 'deep' } }) };
+const hazardPlayer = new Player({ x: 2000, y: 2000, radius: 26 });
+const hazardSystem = new SurvivalSystem({ ...CONFIG.survival, oxygenThreshold: 99, oxygenDamage: 20, toxinThreshold: 100 });
+hazardPlayer.oxygen = 0;
+hazardSystem.update(1, hazardPlayer, { entities: [] }, hazardWorld);
+check('бедная кислородом глубокая зона снижает кислород', hazardPlayer.oxygen < 1);
+check('критический недостаток кислорода наносит урон', hazardPlayer.health < 100 && hazardSystem.stats.oxygenDamage > 0);
+const hungryPlayer = new Player({ x: 2000, y: 2000, radius: 26 });
+hungryPlayer.energy = 0;
+const hungerSystem = new SurvivalSystem(CONFIG.survival);
+hungerSystem.update(2, hungryPlayer, { entities: [] }, { zoneAt: () => null });
+check('полное истощение энергии постепенно повреждает клетку', hungryPlayer.health < 100 && hungerSystem.stats.starvation > 0);
+const predatorPlayer = new Player({ x: 3000, y: 3000, radius: 10 });
+const predator = new Organism({ species: SPECIES_BY_ID.get('predatoryCoccus'), x: 3000, y: 3000, rng });
+const predatorPop = { entities: [predator] };
+const predatorSystem = new SurvivalSystem(CONFIG.survival);
+predatorSystem.update(STEP, predatorPlayer, predatorPop, { zoneAt: () => null });
+check('достаточно крупный хищник атакует подходящего по размеру игрока', predatorPlayer.health < 100 && predatorSystem.stats.predatorHits > 0);
+const parasitePlayer = new Player({ x: 3200, y: 3200, radius: 26 });
+const playerParasite = new Organism({ species: SPECIES_BY_ID.get('parasiticBacillus'), x: 3200, y: 3200, rng });
+const parasitePlayerPop = { entities: [playerParasite] };
+const playerParasiteSystem = new SurvivalSystem(CONFIG.survival);
+playerParasiteSystem.update(STEP, parasitePlayer, parasitePlayerPop, { zoneAt: () => null });
+check('паразит прикрепляется к игроку и повреждает его', playerParasite.playerAttached && parasitePlayer.health < 100);
+const parasiteHealth = parasitePlayer.health;
+new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0 }).update(STEP, parasitePlayerPop, { debris: [], patches: [], zoneAt: () => null });
+playerParasiteSystem.update(0.6, parasitePlayer, parasitePlayerPop, { zoneAt: () => null });
+check('прикреплённый паразит продолжает истощать игрока после шага экосистемы', parasitePlayer.health < parasiteHealth);
+const dyingPlayer = new Player({ x: 0, y: 0 });
+dyingPlayer.health = 0.1;
+const deathSystem = new SurvivalSystem({ ...CONFIG.survival, starvationDamage: 10 });
+dyingPlayer.energy = 0;
+deathSystem.update(1, dyingPlayer, { entities: [] }, { zoneAt: () => null });
+check('нулевое здоровье переводит игрока в состояние смерти', dyingPlayer.dead && dyingPlayer.health === 0);
 
 console.log('long-running ecosystem:');
 const longWorld = new World();
