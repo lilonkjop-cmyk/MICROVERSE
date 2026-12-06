@@ -36,10 +36,10 @@ export class CollisionSystem {
     // Тела между собой: обрабатываем пару один раз, сравнивая id.
     for (let i = 0; i < bodies.length; i++) {
       const a = bodies[i];
-      if (a.fade < 0.55) continue;
+      if (a.fade < 0.55 || a.captured) continue;
       const reach = a.broadRadius + maxBroad + 2;
       grid.queryCircle(a.x, a.y, reach, (b) => {
-        if (b.id <= a.id || b.fade < 0.55) return;
+        if (b.id <= a.id || b.fade < 0.55 || b.captured) return;
         this.checks++;
         this._resolvePair(a, b);
       });
@@ -59,7 +59,7 @@ export class CollisionSystem {
     };
     this._prepare(shim);
     grid.queryCircle(shim.x, shim.y, shim.broadRadius + maxBroad + 2, (b) => {
-      if (b.fade < 0.55) return;
+      if (b.fade < 0.55 || b.captured) return;
       this.checks++;
       this._resolvePair(shim, b);
     });
