@@ -5,6 +5,7 @@ import { CollisionSystem } from './systems/collisions.js';
 import { OrganismAI } from './systems/organismAI.js';
 import { FeedingSystem } from './systems/feeding.js';
 import { EcosystemSystem } from './systems/ecosystem.js';
+import { EvolutionSystem } from './systems/evolution.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { Renderer } from './render/renderer.js';
@@ -41,7 +42,9 @@ export class Game {
     this.population.prefill(this.camera);
     this.collisions = new CollisionSystem(CONFIG.collision);
     this.organismAI = new OrganismAI(CONFIG.ai);
-    this.feeding = new FeedingSystem(CONFIG.feeding);
+    this.feeding = new FeedingSystem({ ...CONFIG.feeding });
+    this.evolution = new EvolutionSystem(this.player, this.feeding, CONFIG);
+    this.feeding.onDigested = (reward) => this.evolution.awardFood(reward.energy, reward.mass);
     this.ecosystem = new EcosystemSystem(CONFIG.ecosystem);
 
     this.renderer = new Renderer(canvas);
@@ -55,6 +58,7 @@ export class Game {
     this.resize();
     window.addEventListener('resize', () => this.resize());
 
+    this.input.onPress('KeyU', () => this.hud.toggleEvolution());
     this.input.onPress('F1', () => {
       this.debug = !this.debug;
       this.hud.setDebug(this.debug);
