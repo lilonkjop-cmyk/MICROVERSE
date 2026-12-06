@@ -20,7 +20,7 @@ export const EVOLUTION_BRANCHES = [
   ]},
   { id: 'perception', name: 'Восприятие', upgrades: [
     { id: 'sense_range', name: 'Чувствительные рецепторы', desc: 'Раньше замечает опасные организмы', cost: 2 },
-    { id: 'sense_food', name: 'Хеморецепторы', desc: 'Показывает близкие богатые органические зоны', cost: 3 },
+    { id: 'sense_food', name: 'Зональные рецепторы', desc: 'Показывает силу влияния текущей микрозоны', cost: 3 },
     { id: 'sense_threat', name: 'Распознавание угроз', desc: 'Точнее оценивает крупных соседей', cost: 4 },
   ]},
 ];
