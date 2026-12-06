@@ -25,6 +25,7 @@ export class Player {
     this.baseRadius = radius;
     this.energy = 100;
     this.maxEnergy = 100;
+    this.evolution = { speed: 1, accel: 1, boost: 1, metabolism: 1, collisionMass: 1 };
     this.capture = { active: false, progress: 0, target: null, targetX: 0, targetY: 0, targetR: 0, holding: false, phase: 0 };
 
     this.moveAngle = 0;
@@ -95,7 +96,7 @@ export class Player {
   update(dt, intent = null) {
     const cfg = this.cfg;
     this.time += dt;
-    this.energy = Math.max(0, this.energy - dt * 0.025);
+    this.energy = Math.max(0, this.energy - dt * 0.025 * (this.evolution.metabolism || 1));
     this.capture.phase += dt * 5;
     this.px = this.x;
     this.py = this.y;
@@ -113,7 +114,7 @@ export class Player {
 
     const sizeMul = this._sizeSpeedMul();
     const hold = this.capture.holding ? 0.45 : 1;
-    const accel = cfg.accel * (1 + this.boost * (cfg.boostAccelMul - 1)) * sizeMul * hold;
+    const accel = cfg.accel * (this.evolution.accel || 1) * (1 + this.boost * (cfg.boostAccelMul * (this.evolution.boost || 1) - 1)) * sizeMul * hold;
     if (amount > 0.02) {
       this.vx += intent.x * accel * amount * dt;
       this.vy += intent.y * accel * amount * dt;
@@ -124,7 +125,7 @@ export class Player {
     this.vx -= this.vx * dragK;
     this.vy -= this.vy * dragK;
 
-    const maxSpeed = cfg.baseSpeed * sizeMul * (1 + this.boost * (cfg.boostMul - 1)) * hold;
+    const maxSpeed = cfg.baseSpeed * (this.evolution.speed || 1) * sizeMul * (1 + this.boost * (cfg.boostMul * (this.evolution.boost || 1) - 1)) * hold;
     const sp = Math.hypot(this.vx, this.vy);
     if (sp > maxSpeed && sp > 0) {
       const k = maxSpeed / sp;
