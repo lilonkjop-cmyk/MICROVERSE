@@ -171,7 +171,8 @@ export const SPECIES = [
     speed: 25,
     density: 0.055,
     zones: ['organic', 'biofilm', 'deep', 'colony'],
-    diet: ['cocci', 'bacilli', 'spirilla', 'cyanobacteria', 'predatorySpirilla', 'predatoryCiliate'],
+    diet: ['cocci', 'bacilli', 'spirilla', 'cyanobacteria', 'predatorySpirilla', 'predatoryCiliate', 'aggressiveBacillus'],
+    preySizeRatio: 0.72,
     palette: {
       hull: [226, 190, 244],
       rim: [190, 132, 226],
@@ -194,6 +195,7 @@ export const SPECIES = [
     density: 0.075,
     zones: ['open', 'organic', 'biofilm', 'mineral'],
     diet: ['cocci', 'cyanobacteria'],
+    preySizeRatio: 0.62,
     palette: {
       hull: [248, 188, 142],
       rim: [232, 124, 86],
@@ -226,7 +228,8 @@ export const SPECIES = [
     speed: 38,
     density: 0.045,
     zones: ['organic', 'biofilm', 'open', 'colony'],
-    diet: ['cocci', 'bacilli', 'cyanobacteria'],
+    diet: ['cocci', 'bacilli', 'cyanobacteria', 'aggressiveBacillus'],
+    preySizeRatio: 0.72,
     palette: {
       hull: [190, 220, 246],
       rim: [116, 174, 224],
