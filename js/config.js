@@ -93,6 +93,19 @@ export const CONFIG = {
     remainsNutrient: 16,
   },
 
+  survival: {
+    starvationDamage: 2.2,
+    oxygenThreshold: 28,
+    oxygenDamage: 5.5,
+    toxinThreshold: 42,
+    toxinDamage: 2.8,
+    parasiteDamage: 4,
+    parasiteDrain: 2.2,
+    predatorSizeRatio: 1.12,
+    predatorDamage: 12,
+    attackCooldown: 1.1,
+  },
+
   collision: {
     enabled: true,
     stiffness: 0.55,       // какая доля перекрытия исправляется за кадр
