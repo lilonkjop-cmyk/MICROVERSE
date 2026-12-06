@@ -313,7 +313,7 @@ const crowdedParent = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 250
 crowdedParent.id = 7100; crowdedParent.age = 40; crowdedParent.energy = 99; crowdedParent.reproductionClock = 0;
 crowdedPop.entities = [crowdedParent];
 for (let i = 0; i < 8; i++) {
-  const neighbor = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2500 + Math.cos(i * TAU / 8) * 28, y: 2500 + Math.sin(i * TAU / 8) * 28, rng });
+  const neighbor = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2500 + Math.cos(i * Math.PI / 4) * 28, y: 2500 + Math.sin(i * Math.PI / 4) * 28, rng });
   neighbor.id = 7101 + i; crowdedPop.entities.push(neighbor);
 }
 const crowdedBreeder = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0, reproductionEnergy: 80, minimumReproductionAge: 10, maxPopulation: 20 });
