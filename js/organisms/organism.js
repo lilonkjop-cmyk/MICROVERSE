@@ -40,6 +40,8 @@ export class Organism {
     this.energy = 52 + rng() * 18;
     this.maxEnergy = 100;
     this.reproductionClock = 8 + rng() * 8;
+    this.huntClock = rng() * 1.5;
+    this.huntTarget = null;
 
     // Глубина в толще воды: ближние крупнее и контрастнее, дальние тусклее.
     // Дёшево заменяет дорогое размытие и сразу даёт объём сцене.
