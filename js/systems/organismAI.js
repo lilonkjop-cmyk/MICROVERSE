@@ -135,6 +135,8 @@ export class OrganismAI {
     // случайной ветке. При равенстве остаётся естественное блуждание.
     const fleeUtility = safetyUtility * 1.35;
     const forageUtility = Math.max(foodUtility, zoneUtility);
+    const strongestIntent = Math.max(forageUtility, huntUtility, parasiteUtility);
+    const fleeThreshold = self.species.role === 'parasite' ? 0.82 : 1.15;
     const crowdUtility = crowdCount > 0 ? Math.hypot(crowdX, crowdY) * (profile.crowd ?? 1) : 0;
     let state = 'wander';
     let vx = 0;
@@ -147,7 +149,7 @@ export class OrganismAI {
       ? (profile.hunt ?? 0) * (1 - huntDistance / radius) * (0.55 + hunger * 0.45)
       : 0;
 
-    if (fleeUtility > 0.16 && fleeUtility > Math.max(forageUtility, huntUtility) * 1.15) {
+    if (fleeUtility > 0.16 && fleeUtility > strongestIntent * fleeThreshold) {
       state = 'flee';
       vx = threatX;
       vy = threatY;
