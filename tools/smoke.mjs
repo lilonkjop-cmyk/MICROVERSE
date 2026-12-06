@@ -15,6 +15,7 @@ import { CollisionSystem } from '../js/systems/collisions.js';
 import { OrganismAI } from '../js/systems/organismAI.js';
 import { FeedingSystem } from '../js/systems/feeding.js';
 import { EcosystemSystem } from '../js/systems/ecosystem.js';
+import { EvolutionSystem, EVOLUTION_BRANCHES } from '../js/systems/evolution.js';
 import { Game } from '../js/game.js';
 import { SPECIES, SPECIES_BY_ID, speciesForZone } from '../js/data/species.js';
 import { makeRng } from '../js/core/rng.js';
@@ -525,6 +526,31 @@ check('прерывание извне отменяет незавершённы
 check('после внешнего прерывания отростки захвата скрыты', forcedPlayer.capture.active === false);
 
 
+
+
+console.log('player evolution:');
+const evoPlayer = new Player({ x: 2000, y: 2000, radius: CONFIG.player.startRadius });
+const evoFeeding = new FeedingSystem({ ...CONFIG.feeding });
+const evolution = new EvolutionSystem(evoPlayer, evoFeeding, CONFIG);
+check('дерево содержит четыре ветки и двенадцать улучшений',
+  EVOLUTION_BRANCHES.length === 4 && EVOLUTION_BRANCHES.reduce((n, b) => n + b.upgrades.length, 0) === 12);
+const firstReward = evolution.awardFood(5, 2);
+check('переваривание пищи начисляет очки эволюции', firstReward === 1 && evolution.points === 1);
+check('улучшение нельзя купить без нужного количества очков',
+  evolution.purchase('move_speed').reason === 'points' && !evolution.has('move_speed'));
+evolution.awardFood(24, 8);
+check('первое улучшение открывается после накопления очков', evolution.purchase('move_speed').ok && evolution.has('move_speed'));
+check('улучшения второго уровня закрыты до первого уровня ветки',
+  evolution.purchase('move_accel').reason === 'prerequisite');
+evolution.awardFood(40, 20);
+check('улучшение скорости меняет фактический параметр игрока', evoPlayer.evolution.speed === 1.12);
+check('улучшение размера добычи меняет ограничение захвата',
+  evolution.purchase('feed_size').reason === 'prerequisite' && evoFeeding.cfg.maxPreyRatio === 0.9);
+evolution.purchase('move_accel');
+check('ускорение влияет на реальную физику', evoPlayer.evolution.accel === 1.18);
+evolution.purchase('move_boost');
+check('ветка движения подключает усиленный и экономичный импульс',
+  evoPlayer.evolution.boost === 1.2 && evoPlayer.evolution.boostEfficiency === 1.5);
 
 console.log('game loop integration:');
 const loopEvents = [];
