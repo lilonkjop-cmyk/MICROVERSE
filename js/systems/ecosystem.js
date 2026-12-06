@@ -7,7 +7,7 @@ export class EcosystemSystem {
     this.cfg = cfg;
     this.foodGrid = new SpatialGrid(cfg.foodGridCell || 180);
     this.foodTimer = 0;
-    this.stats = { eaten: 0, births: 0, deaths: 0 };
+    this.stats = { eaten: 0, births: 0, deaths: 0, hunts: 0, decomposed: 0 };
   }
 
   update(dt, population, world) {
@@ -39,7 +39,40 @@ export class EcosystemSystem {
         changedPopulation = true;
       }
     }
+    if (this._hunt(dt, population, world)) changedPopulation = true;
     if (changedPopulation) population.grid.rebuild(entities);
+  }
+
+  _hunt(dt, population, world) {
+    const entities = population.entities;
+    let changed = false;
+    for (let i = 0; i < entities.length; i++) {
+      const hunter = entities[i];
+      if (!hunter.species.diet || hunter.energy <= 8) continue;
+      hunter.huntClock = Math.max(0, (hunter.huntClock || 0) - dt);
+      const target = hunter.huntTarget;
+      if (!target || hunter.huntClock > 0 || !entities.includes(target)) continue;
+      const dx = target.x - hunter.x;
+      const dy = target.y - hunter.y;
+      const reach = Math.max(this.cfg.huntRadius || 22, hunter.radius * 0.7) + target.radius * 0.55;
+      if (dx * dx + dy * dy > reach * reach) continue;
+      if (!hunter.species.diet.includes(target.species.id)) continue;
+      if (target.radius > hunter.radius * (hunter.species.preySizeRatio || 0.82)) continue;
+
+      const preyIndex = entities.indexOf(target);
+      if (preyIndex < 0) continue;
+      entities.splice(preyIndex, 1);
+      hunter.energy = Math.min(hunter.maxEnergy, hunter.energy + (this.cfg.huntEnergy || 34));
+      hunter.hunger = clamp(1 - hunter.energy / hunter.maxEnergy, 0.1, 1);
+      hunter.huntClock = this.cfg.huntCooldown || 1.35;
+      hunter.huntTarget = null;
+      this.stats.hunts++;
+      changed = true;
+      population.grid.rebuild(entities);
+      // Удалённый объект мог стоять перед текущим индексом.
+      if (preyIndex <= i) i--;
+    }
+    return changed;
   }
 
   _feed(organism, world) {
@@ -89,6 +122,7 @@ export class EcosystemSystem {
       variant: 7, alpha: 0.48, baseAlpha: 0.48, speed: 1.2 + rng() * 1.8,
       angle: rng() * TAU, wander: 0.5 + rng() * 0.6,
       phase: rng() * TAU, remains: true, decay: this.cfg.remainsLifetime,
+      nutrientValue: this.cfg.remainsNutrient || 16,
     });
   }
 }
