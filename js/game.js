@@ -117,6 +117,7 @@ export class Game {
     this.evolution = new EvolutionSystem(this.player, this.feeding, CONFIG);
     this.feeding.onDigested = (reward) => this.evolution.awardFood(reward.energy, reward.mass);
     this.survival = new SurvivalSystem(CONFIG.survival);
+    this.hud.evolutionSignature = null;
     this.hud.hideGameOver();
   }
 
