@@ -185,7 +185,6 @@ export class Organism {
   /** Прикреплённая вортицелла вытягивает стебелёк и периодически сжимается. */
   _updateVorticella(dt) {
     if (this.fade < 1) this.fade = Math.min(1, this.fade + dt * 2.4);
-    this.filterClock = Math.max(0, (this.filterClock || 0) - dt);
     this.age += 0;
     const threat = this.aiState === 'flee' && this.aiThreat > 0.28;
     const pulse = 0.5 + 0.5 * Math.sin(this.age * 2.1 + this.contractPhase);
