@@ -14,8 +14,17 @@ export class FeedingSystem {
     this.target = null;
     this.progress = 0;
     this.digesting = 0;
-    this.digestDuration = 1.2;
+    this.digestDuration = cfg.digestDuration || 1.2;
     this.pendingReward = null;
+  }
+
+  /** Прерывает незавершённый захват; пищеварение уже проглоченной пищи не отменяется. */
+  interrupt(player) {
+    if (this.digesting > 0 || !this.target) return false;
+    this.target = null;
+    this.progress = 0;
+    this._clear(player);
+    return true;
   }
 
   update(dt, player, population, world, active) {
@@ -42,7 +51,7 @@ export class FeedingSystem {
       return;
     }
 
-    if (!this.target || !this._stillValid(this.target, population, world)) {
+    if (!this.target || !this._stillValid(this.target, player, population, world)) {
       this.target = this._findTarget(player, population, world);
       this.progress = 0;
     }
@@ -56,7 +65,12 @@ export class FeedingSystem {
     const distance = Math.hypot(dx, dy);
     if (distance > this.cfg.reach + player.radius * 0.45) {
       this.progress = Math.max(0, this.progress - dt * 1.8);
-      this._setVisual(player, this.target, this.progress);
+      if (this.progress === 0) {
+        this.target = null;
+        this._clear(player);
+      } else {
+        this._setVisual(player, this.target, this.progress);
+      }
       return;
     }
 
@@ -96,10 +110,16 @@ export class FeedingSystem {
     return best;
   }
 
-  _stillValid(target, population, world) {
-    return target.kind === 'organism'
+  _stillValid(target, player, population, world) {
+    const exists = target.kind === 'organism'
       ? population.entities.includes(target.ref)
       : world.debris.includes(target.ref);
+    if (!exists) return false;
+    const radius = target.kind === 'organism'
+      ? target.ref.radius
+      : (target.ref.r || target.ref.radius || 0);
+    const visible = target.ref.fade === undefined || target.ref.fade >= 0.75;
+    return visible && radius > 0 && radius <= player.radius * this.cfg.maxPreyRatio;
   }
 
   _setVisual(player, target, progress) {
