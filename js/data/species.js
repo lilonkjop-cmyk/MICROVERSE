@@ -205,6 +205,18 @@ export const SPECIES = [
     note: 'Очень подвижная бактерия, способная охотиться на самые мелкие клетки. Не рискует нападать на крупную добычу.',
   },
   {
+    id: 'parasiticBacillus',
+    name: 'Паразитическая бактерия',
+    morph: 'bacillus',
+    motor: 'tumble',
+    radius: 4.6, radiusVar: 0.16, lengthMul: 2.8, speed: 28, density: 0.06,
+    zones: ['organic', 'biofilm', 'colony', 'open'], role: 'parasite',
+    palette: { hull: [220, 196, 164], rim: [190, 142, 104], core: [126, 86, 66], granule: [248, 226, 196] },
+    motion: { run: [0.8, 1.8], tumble: [0.12, 0.22], turnRate: 5.6, sway: 0.46 },
+    behavior: { forage: 0.1, threat: 0.9, crowd: 0.5, zone: 0.7, group: 0, steering: 0.82, think: 0.88, parasite: 1.15, zones: { organic: 1.2, biofilm: 1.25, colony: 1.1 } },
+    note: 'Ищет более крупного хозяина, прикрепляется к поверхности и постепенно истощает его.',
+  },
+  {
     id: 'predatoryCiliate',
     name: 'Хищная инфузория',
     morph: 'ciliate',
@@ -224,6 +236,18 @@ export const SPECIES = [
     motion: { run: [0.9, 2.3], tumble: [0.12, 0.25], turnRate: 5.2, sway: 0.5 },
     behavior: { forage: 0.18, threat: 0.86, crowd: 0.4, zone: 0.68, group: 0, steering: 0.9, think: 0.78, hunt: 1.3, zones: { organic: 1.2, biofilm: 1.18, colony: 1.08 } },
     note: 'Подвижное простейшее с ресничками. Активно собирает мелкие бактерии и уходит от более крупных хищников.',
+  },
+  {
+    id: 'vorticella',
+    name: 'Вортицелла',
+    morph: 'ciliate',
+    motor: 'glide',
+    radius: 9.2, radiusVar: 0.1, speed: 3.2, density: 0.065,
+    zones: ['organic', 'biofilm', 'colony'],
+    palette: { hull: [210, 230, 190], rim: [154, 198, 130], core: [104, 150, 92], granule: [236, 250, 214] },
+    motion: { wander: 0.18, turn: 0.12 },
+    behavior: { forage: 1.05, threat: 1.15, crowd: 0.55, zone: 1.1, group: 0, steering: 0.25, think: 1.3, zones: { organic: 1.3, biofilm: 1.3, colony: 1.1 } },
+    note: 'Медленная фильтрующая клетка. Собирает мелкие органические частицы и держится богатых участков.',
   },
 ];
 
