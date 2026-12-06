@@ -379,7 +379,9 @@ for (let i = 1; i < 120; i++) feederSystem.update(STEP, feeder, feedPop, feedWor
 check('захваченная бактерия исчезает из свободного мира', feedPop.entities.length === 0);
 check('питание не начисляется до завершения переваривания', feeder.energy === energyBefore && feeder.mass === massBefore);
 check('внутри клетки отображается добыча', !!feeder.capture.food);
-check('захваченная добыча удаляется из столкновений после поглощения', prey.captured === false);
+let preyStillInCollisionGrid = false;
+feedPop.grid.queryCircle(prey.x, prey.y, 1, (item) => { if (item === prey) preyStillInCollisionGrid = true; });
+check('поглощённая добыча удаляется из сетки столкновений', !preyStillInCollisionGrid);
 
 for (let i = 0; i < 100; i++) feederSystem.update(STEP, feeder, feedPop, feedWorld, true);
 check('после переваривания возвращается энергия', feeder.energy > energyBefore);
