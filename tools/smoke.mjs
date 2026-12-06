@@ -594,6 +594,7 @@ const loopGame = {
     tick: () => loopEvents.push('input'),
   },
   population: loopPopulation, organismAI: loopAI, ecosystem: loopEcosystem,
+  survival: { update: () => loopEvents.push('survival') },
   collisions: { resolve: () => loopEvents.push('collisions') },
   feeding: { update: () => loopEvents.push('feeding') },
 };
