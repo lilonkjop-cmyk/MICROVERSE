@@ -308,6 +308,17 @@ const breeder = new EcosystemSystem({ ...CONFIG.ecosystem, reproductionEnergy: 8
 breeder.update(STEP, birthPop, birthWorld);
 check('сытая взрослая бактерия размножается', birthPop.entities.length === 2 && breeder.stats.births === 1);
 check('размножение распределяет запас энергии', parent.energy < 96 && birthPop.entities[1].energy > 0);
+const crowdedWorld = new World(); const crowdedPop = new Population(crowdedWorld, CONFIG.population, 608);
+const crowdedParent = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2500, y: 2500, rng });
+crowdedParent.id = 7100; crowdedParent.age = 40; crowdedParent.energy = 99; crowdedParent.reproductionClock = 0;
+crowdedPop.entities = [crowdedParent];
+for (let i = 0; i < 8; i++) {
+  const neighbor = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2500 + Math.cos(i * TAU / 8) * 28, y: 2500 + Math.sin(i * TAU / 8) * 28, rng });
+  neighbor.id = 7101 + i; crowdedPop.entities.push(neighbor);
+}
+const crowdedBreeder = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0, reproductionEnergy: 80, minimumReproductionAge: 10, maxPopulation: 20 });
+crowdedBreeder.update(STEP, crowdedPop, crowdedWorld);
+check('перенаселённый участок сдерживает новое размножение', crowdedPop.entities.length === 9 && crowdedBreeder.stats.births === 0);
 console.log('organism AI:');
 const ai = new OrganismAI(CONFIG.ai);
 const aiSmall = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2200, y: 2200, rng });
@@ -387,7 +398,12 @@ const filterSystem = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0 })
 filterSystem.update(STEP, filterPop, filterWorld);
 check('вортицелла фильтрует мелкую бактерию', filterPop.entities.length === 1 && filterPop.entities[0] === filterFeeder);
 check('после фильтрации вортицелла получает энергию', filterFeeder.energy > 10);
-check('вортицелла не фильтрует крупную добычу по размеру', filterFeeder.radius > SPECIES_BY_ID.get('predatoryCiliate').radius * 0.5);
+const largeFilterFeeder = new Organism({ species: SPECIES_BY_ID.get('vorticella'), x: 4200, y: 4200, rng });
+largeFilterFeeder.energy = 10; largeFilterFeeder.filterClock = 0;
+const largeFilterPrey = new Organism({ species: SPECIES_BY_ID.get('predatoryCiliate'), x: 4201, y: 4200, rng });
+const largeFilterPop = { entities: [largeFilterFeeder, largeFilterPrey], grid: new SpatialGrid(160) };
+new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0 }).update(STEP, largeFilterPop, filterWorld);
+check('вортицелла не пытается фильтровать слишком крупное простейшее', largeFilterPop.entities.length === 2);
 
 console.log('species behavior profiles:');
 const profileIds = ['cocci', 'bacilli', 'spirilla', 'colonialCocci', 'filamentous', 'cyanobacteria'];
