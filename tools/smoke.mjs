@@ -298,7 +298,7 @@ decayWorld.update(0.02);
 check('органический остаток постепенно исчезает после разложения', decayWorld.debris.length === 0);
 check('разложение возвращает питательные вещества микрозоне или воде', (decayWorld.nutrientPool || 0) > 0 || decayWorld.patches.some((p) => p.nutrients > 0));
 check('каталог включает два самостоятельных хищных вида', !!SPECIES_BY_ID.get('predatorySpirilla')?.diet && !!SPECIES_BY_ID.get('predatoryCoccus')?.diet);
-check('в каталоге восемь видов', SPECIES.length === 8, `${SPECIES.length}`);
+check('в каталоге десять видов', SPECIES.length === 10, `${SPECIES.length}`);
 
 const birthWorld = new World(); const birthPop = new Population(birthWorld, CONFIG.population, 607);
 const parent = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3000, y: 3000, rng });
