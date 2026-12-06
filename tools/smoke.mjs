@@ -12,6 +12,7 @@ import { SpatialGrid } from '../js/core/spatialGrid.js';
 import { Organism } from '../js/organisms/organism.js';
 import { Population } from '../js/world/population.js';
 import { CollisionSystem } from '../js/systems/collisions.js';
+import { OrganismAI } from '../js/systems/organismAI.js';
 import { SPECIES, SPECIES_BY_ID, speciesForZone } from '../js/data/species.js';
 import { makeRng } from '../js/core/rng.js';
 import { CONFIG } from '../js/config.js';
@@ -261,5 +262,34 @@ check('популяция восстановилась на новом мест�
 const allInside = pop.entities.every((e) => e.x > 0 && e.x < world.width && e.y > 0 && e.y < world.height);
 check('все тела внутри мира', allInside);
 
-console.log(failed === 0 ? '\nВСЕ ПРОВЕРКИ ПРОЙДЕНЫ' : `\nПРОВАЛЕНО: ${failed}`);
+console.log('organism AI:');
+const ai = new OrganismAI(CONFIG.ai);
+const aiSmall = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2200, y: 2200, rng });
+aiSmall.id = 101;
+aiSmall.fade = 1;
+const aiThreat = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 2250, y: 2200, rng });
+aiThreat.id = 102;
+aiThreat.fade = 1;
+const aiPop = { entities: [aiSmall, aiThreat], grid: new SpatialGrid(160) };
+aiPop.grid.rebuild(aiPop.entities);
+const aiWorld = new World();
+aiWorld.debris = [{ x: 2210, y: 2200, r: 24 }];
+ai.update(STEP, aiPop, { x: 5000, y: 5000, radius: 26 }, aiWorld);
+check('ИИ замечает более крупную угрозу', aiSmall.aiThreat > 0, `threat=${aiSmall.aiThreat.toFixed(2)}`);
+check('ИИ выбирает бегство от угрозы', aiSmall.aiState === 'flee', aiSmall.aiState);
+check('направление бегства конечно и нормализовано', !!aiSmall.aiSteering && Number.isFinite(aiSmall.aiSteering.x) && Math.abs(Math.hypot(aiSmall.aiSteering.x, aiSmall.aiSteering.y) - 1) < 0.001);
+
+const aiForager = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3000, y: 3000, rng });
+aiForager.id = 103;
+const foragerPop = { entities: [aiForager], grid: new SpatialGrid(160) };
+foragerPop.grid.rebuild(foragerPop.entities);
+const foodWorld = new World();
+foodWorld.patches = [];
+foodWorld.debris = [{ x: 3040, y: 3000, r: 22 }];
+const foragerAI = new OrganismAI(CONFIG.ai);
+foragerAI.update(STEP, foragerPop, { x: 5000, y: 5000, radius: 26 }, foodWorld);
+check('ИИ замечает органический детрит', aiForager.aiState === 'forage', aiForager.aiState);
+check('ИИ выбирает направление к пище', !!aiForager.aiSteering && aiForager.aiSteering.x > 0.9);
+
+console.log(failed === 0 ? '\\nВСЕ ПРОВЕРКИ ПРОЙДЕНЫ' : `\\nПРОВАЛЕНО: ${failed}`);
 process.exit(failed === 0 ? 0 : 1);
