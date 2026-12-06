@@ -277,6 +277,11 @@ check('бактерия поглощает органический детрит
 ecoBody.energy = 0.001; eco.update(0.02, ecoPop, ecoWorld);
 check('погибшая бактерия удаляется из популяции', ecoPop.entities.length === 0);
 check('после смерти остаётся органический остаток', ecoWorld.debris.some((d) => d.remains === true));
+const decayWorld = new World();
+decayWorld.debris = [{ x: 100, y: 100, r: 10, rot: 0, spin: 0, variant: 7, alpha: 0.48, speed: 0, angle: 0, wander: 0, phase: 0, remains: true, decay: 0.01 }];
+decayWorld.update(0.02);
+check('органический остаток постепенно исчезает после разложения', decayWorld.debris.length === 0);
+
 const birthWorld = new World(); const birthPop = new Population(birthWorld, CONFIG.population, 607);
 const parent = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3000, y: 3000, rng });
 parent.id = 7002; parent.fade = 1; parent.age = 30; parent.energy = 96; parent.reproductionClock = 0;
