@@ -172,7 +172,7 @@ export class Organism {
     const desired = Math.atan2(steer.y, steer.x);
     const turnRate = steer.urgency > 0.8 ? 2.8 : 1.25;
     const next = current + angleDelta(current, desired) * (1 - Math.exp(-turnRate * dt));
-    const blend = steer.urgency > 0.8 ? 0.92 : 0.78;
+    const blend = (steer.urgency > 0.8 ? 0.92 : 0.78) * (steer.strength ?? 1);
     const targetSpeed = Math.min(this.maxSpeed, speed);
     this.vx = Math.cos(next) * targetSpeed * blend + this.vx * (1 - blend);
     this.vy = Math.sin(next) * targetSpeed * blend + this.vy * (1 - blend);
