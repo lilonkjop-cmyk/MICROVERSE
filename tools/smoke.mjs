@@ -645,6 +645,18 @@ const deathSystem = new SurvivalSystem({ ...CONFIG.survival, starvationDamage: 1
 dyingPlayer.energy = 0;
 deathSystem.update(1, dyingPlayer, { entities: [] }, { zoneAt: () => null });
 check('нулевое здоровье переводит игрока в состояние смерти', dyingPlayer.dead && dyingPlayer.health === 0);
+const restartParasite = { playerAttached: true, parasiteClock: 0.4 };
+const restartHarness = {
+  world: { center: { x: 2500, y: 2500 } },
+  camera: { snapTo: (x, y) => { restartHarness.cameraPosition = { x, y }; } },
+  population: { entities: [restartParasite] },
+  hud: { hideGameOver: () => { restartHarness.hidden = true; } },
+};
+Game.prototype.restart.call(restartHarness);
+check('перезапуск создаёт живую клетку с полным здоровьем', restartHarness.player.health === 100 && !restartHarness.player.dead);
+check('перезапуск сбрасывает паразита, прикреплённого к погибшей клетке', !restartParasite.playerAttached && restartParasite.parasiteClock === 0);
+check('перезапуск возвращает камеру и скрывает экран гибели', restartHarness.cameraPosition.x === 2500 && restartHarness.hidden === true);
+
 
 console.log('long-running ecosystem:');
 const longWorld = new World();
