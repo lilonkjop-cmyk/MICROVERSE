@@ -105,7 +105,7 @@ export class OrganismAI {
 
     const zone = world.zoneAt(self.x, self.y);
     const profile = self.species.behavior || {};
-    const hunger = self.hunger = clamp((self.hunger || 0.35) + 0.0025, 0.1, 1);
+    const hunger = self.hunger = clamp(self.hunger ?? 0.35, 0.1, 1);
     const safetyUtility = clamp(threatScore * (profile.threat ?? 1), 0, 1.4);
     const foodUtility = food ? hunger * (1 - foodDistance / radius) * (profile.forage ?? 1) : 0;
     const zoneWeight = zone
