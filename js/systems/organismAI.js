@@ -85,7 +85,7 @@ export class OrganismAI {
         parasiteTarget = other;
         parasiteDistance = d;
       }
-      if (sizeRatio > (cfg.threatSizeRatio || 1.85)) {
+      if (self.species.role !== 'parasite' && sizeRatio > (cfg.threatSizeRatio || 1.85)) {
         const strength = clamp((sizeRatio - 1.4) / 2.8, 0.15, 1) * (1 - d / radius);
         threatX -= dx / d * strength;
         threatY -= dy / d * strength;
