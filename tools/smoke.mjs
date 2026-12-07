@@ -195,7 +195,7 @@ check('нить не разгоняется', filament.speed <= filament.maxSpee
 const cyano = new Organism({ species: SPECIES_BY_ID.get('cyanobacteria'), x: 2000, y: 2000, rng });
 check('цианобактерия — короткая цепочка', cyano.segments >= 4 && cyano.segments <= 8, `${cyano.segments}`);
 
-check('в каталоге тринадцать видов', SPECIES.length === 13, `${SPECIES.length}`);
+check('в каталоге четырнадцать видов', SPECIES.length === 14, `${SPECIES.length}`);
 check('добавлены простейшие с отдельными силуэтами', SPECIES_BY_ID.get('predatoryCiliate').morph === 'ciliate' && SPECIES_BY_ID.get('predatoryCoccus').morph === 'amoeboid');
 const colonySpecies = [SPECIES_BY_ID.get('colonialCocci'), SPECIES_BY_ID.get('filamentous')];
 check('колониальные виды живут в колониях', colonySpecies.every((s) => s.zones.includes('colony')));
@@ -453,6 +453,9 @@ console.log('species behavior profiles:');
 const profileIds = ['cocci', 'bacilli', 'spirilla', 'colonialCocci', 'filamentous', 'cyanobacteria'];
 check('амёба-конкурент присутствует в каталоге и имеет автономную хищную диету',
   !!SPECIES_BY_ID.get('amoebaGrazer') && SPECIES_BY_ID.get('amoebaGrazer').morph === 'amoeboid' && SPECIES_BY_ID.get('amoebaGrazer').diet.includes('cocci') && !!SPECIES_BY_ID.get('amoebaGrazer').behavior?.hunt);
+check('амёба-собиратель имеет мирный профиль поиска органики',
+  !!SPECIES_BY_ID.get('amoebaForager') && SPECIES_BY_ID.get('amoebaForager').morph === 'amoeboid' &&
+  !SPECIES_BY_ID.get('amoebaForager').diet && SPECIES_BY_ID.get('amoebaForager').behavior.forage > 1);
 check('у всех шести видов есть профиль поведения', profileIds.every((id) => !!SPECIES_BY_ID.get(id).behavior), profileIds.filter((id) => !SPECIES_BY_ID.get(id).behavior).join(','));
 check('бациллы активнее ищут пищу, чем кокки', SPECIES_BY_ID.get('bacilli').behavior.forage > SPECIES_BY_ID.get('cocci').behavior.forage);
 check('спириллы принимают решения чаще, чем нити', SPECIES_BY_ID.get('spirilla').behavior.think < SPECIES_BY_ID.get('filamentous').behavior.think);
