@@ -151,7 +151,7 @@ export class Game {
   _recordDeath() {
     if (this.deathRecorded) return;
     this.deathRecorded = true;
-    this.input.setEnabled(false);
+    this.input?.setEnabled(false);
     const p = this.player;
     const radius = Math.max(8, p.radius * 0.72);
     this.world.debris.push({
