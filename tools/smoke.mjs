@@ -806,7 +806,7 @@ check('биологический журнал переживает переза
 
 console.log('research and biological journal:');
 const research = new ResearchSystem();
-check('исследовательская система знает двенадцать видов и шесть зон', SPECIES.length === 13 && research.getDiscoveredZones().length === 0);
+check('исследовательская система знает тринадцать видов и шесть зон', SPECIES.length === 13 && research.getDiscoveredZones().length === 0);
 research.observe('cocci', null, 101);
 research.observe('cocci', null, 101);
 check('повторное наблюдение того же организма не засчитывается как новая встреча', research.species.get('cocci').sightings === 1);
