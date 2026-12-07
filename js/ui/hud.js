@@ -49,7 +49,23 @@ export class Hud {
     this.debug = false;
   }
 
-  applySettings(settings) {\n    this.settings = { ...this.settings, ...settings };\n    document.getElementById('sound-enabled').checked = this.settings.soundEnabled;\n    document.getElementById('sound-volume').value = this.settings.volume;\n    document.getElementById('reduced-motion').checked = this.settings.reducedMotion;\n    document.body.classList.toggle('reduced-motion', this.settings.reducedMotion);\n  }\n\n  _changeSettings(patch) {\n    this.settings = { ...this.settings, ...patch };\n    document.body.classList.toggle('reduced-motion', this.settings.reducedMotion);\n    this.onSettingsChange?.({ ...this.settings });\n  }\n\n  hideMainMenu() { this.menu.hidden = true; }\n\n  toggleJournal() {
+  applySettings(settings) {
+    this.settings = { ...this.settings, ...settings };
+    document.getElementById('sound-enabled').checked = this.settings.soundEnabled;
+    document.getElementById('sound-volume').value = this.settings.volume;
+    document.getElementById('reduced-motion').checked = this.settings.reducedMotion;
+    document.body.classList.toggle('reduced-motion', this.settings.reducedMotion);
+  }
+
+  _changeSettings(patch) {
+    this.settings = { ...this.settings, ...patch };
+    document.body.classList.toggle('reduced-motion', this.settings.reducedMotion);
+    this.onSettingsChange?.({ ...this.settings });
+  }
+
+  hideMainMenu() { this.menu.hidden = true; }
+
+  toggleJournal() {
     this.journalPanel.hidden = !this.journalPanel.hidden;
     if (!this.journalPanel.hidden) this._renderJournal();
   }
