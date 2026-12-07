@@ -28,18 +28,17 @@ export class SurvivalSystem {
     player.toxin = this._approach(player.toxin, profile.toxin, dt * 0.45);
 
     if (player.energy <= 0.01) {
-      this._damage(player, this.cfg.starvationDamage * dt, 'starvation');
+      this._damage(player, this.cfg.starvationDamage * dt, 'starvation', feeding);
       this.stats.starvation += dt;
     }
     if (player.oxygen < this.cfg.oxygenThreshold) {
       const severity = (this.cfg.oxygenThreshold - player.oxygen) / this.cfg.oxygenThreshold;
       const damage = this.cfg.oxygenDamage * severity * dt;
-      this._damage(player, damage, 'oxygenDamage');
-      if (feeding?.progress > 0) feeding.interrupt(player);
+      this._damage(player, damage, 'oxygenDamage', feeding);
     }
     if (player.toxin > this.cfg.toxinThreshold) {
       const severity = (player.toxin - this.cfg.toxinThreshold) / (100 - this.cfg.toxinThreshold);
-      this._damage(player, this.cfg.toxinDamage * severity * dt, 'toxinDamage');
+      this._damage(player, this.cfg.toxinDamage * severity * dt, 'toxinDamage', feeding);
     }
 
     // Контакт с паразитом вызывает заражение; после прикрепления он следует за игроком.
@@ -53,7 +52,7 @@ export class SurvivalSystem {
         organism.playerAttached = true;
         organism.parasiteAngle = Math.atan2(organism.y - player.y, organism.x - player.x);
         organism.parasiteClock = 0;
-        this._damage(player, this.cfg.parasiteDamage, 'parasiteHits');
+        this._damage(player, this.cfg.parasiteDamage, 'parasiteHits', feeding);
       }
       if (organism.playerAttached) {
         const angle = organism.parasiteAngle || 0;
@@ -64,7 +63,7 @@ export class SurvivalSystem {
         organism.parasiteClock = (organism.parasiteClock || 0) + dt;
         if (organism.parasiteClock >= 0.5) {
           organism.parasiteClock -= 0.5;
-          this._damage(player, this.cfg.parasiteDrain, 'parasiteHits');
+          this._damage(player, this.cfg.parasiteDrain, 'parasiteHits', feeding);
           organism.energy = Math.min(organism.maxEnergy, organism.energy + this.cfg.parasiteDrain * 0.8);
         }
       }
@@ -77,7 +76,7 @@ export class SurvivalSystem {
         const reach = hunter.radius + player.radius * 0.72;
         const dx = hunter.x - player.x, dy = hunter.y - player.y;
         if (dx * dx + dy * dy > reach * reach) continue;
-        this._damage(player, this.cfg.predatorDamage, 'predatorHits');
+        this._damage(player, this.cfg.predatorDamage, 'predatorHits', feeding);
         this.attackClock = this.cfg.attackCooldown;
         break;
       }
@@ -89,13 +88,16 @@ export class SurvivalSystem {
     }
   }
 
-  _damage(player, amount, stat) {
+  _damage(player, amount, stat, feeding = null) {
     if (!(amount > 0) || player.dead) return;
     const defense = stat === 'predatorHits' ? 1 / Math.sqrt(player.evolution?.collisionMass || 1) : 1;
     const applied = amount * defense;
     player.health = Math.max(0, player.health - applied);
     this.stats.damage += applied;
     if (stat) this.stats[stat] += applied;
+    // Любой фактически полученный урон срывает незавершённый захват.
+    // Уже проглоченная добыча (digesting) остаётся в процессе переваривания.
+    if (applied > 0 && feeding?.progress > 0) feeding.interrupt(player);
   }
 
   _approach(value, target, amount) {
