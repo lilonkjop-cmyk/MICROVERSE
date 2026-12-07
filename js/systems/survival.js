@@ -30,7 +30,7 @@ export class SurvivalSystem {
     this.noticeTimer = Math.max(0, this.noticeTimer - dt);
     if (this.noticeTimer === 0) this.notice = '';
     if (this.damageClock >= (this.cfg.healthRegenDelay || 5) && player.health < player.maxHealth && player.energy > 20) {
-      const restored = Math.min(player.maxHealth - player.health, (this.cfg.healthRegenRate || 1.6) * dt);
+      const restored = Math.min(player.maxHealth - player.health, (this.cfg.healthRegenRate || 1.6) * (player.evolution?.regenRate || 1) * dt);
       player.health += restored;
       player.energy = Math.max(0, player.energy - restored * (this.cfg.healthRegenEnergy || 0.22));
     }
@@ -51,7 +51,8 @@ export class SurvivalSystem {
     }
     if (player.toxin > this.cfg.toxinThreshold) {
       const severity = (player.toxin - this.cfg.toxinThreshold) / (100 - this.cfg.toxinThreshold);
-      this._damage(player, this.cfg.toxinDamage * severity * dt, 'toxinDamage', feeding);
+      const resistance = player.evolution?.toxinResistance || 0;
+      this._damage(player, this.cfg.toxinDamage * severity * dt * (1 - resistance), 'toxinDamage', feeding);
     }
 
     // Контактные проверки используют пространственную сетку: дальние тела не сканируются каждый шаг.
@@ -150,7 +151,8 @@ export class SurvivalSystem {
   _damage(player, amount, stat, feeding = null) {
     if (!(amount > 0) || player.dead) return;
     this.damageClock = 0;
-    const defense = stat === 'predatorHits' ? 1 / Math.sqrt(player.evolution?.collisionMass || 1) : 1;
+    const armor = player.evolution?.damageReduction || 0;
+    const defense = (stat === 'predatorHits' ? 1 / Math.sqrt(player.evolution?.collisionMass || 1) : 1) * (1 - armor);
     const applied = amount * defense;
     player.health = Math.max(0, player.health - applied);
     this.stats.damage += applied;
