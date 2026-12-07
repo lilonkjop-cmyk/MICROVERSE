@@ -375,6 +375,18 @@ const foragerAI = new OrganismAI(CONFIG.ai);
 foragerAI.update(STEP, foragerPop, { x: 5000, y: 5000, radius: 26 }, foodWorld);
 check('ИИ замечает органический детрит', aiForager.aiState === 'forage', aiForager.aiState);
 check('ИИ выбирает направление к пище', !!aiForager.aiSteering && aiForager.aiSteering.x > 0.9);
+const amoebaScavenger = new Organism({ species: SPECIES_BY_ID.get('amoebaForager'), x: 3120, y: 3000, rng });
+amoebaScavenger.id = 107;
+const scavengerPop = { entities: [amoebaScavenger], grid: new SpatialGrid(160) };
+scavengerPop.grid.rebuild(scavengerPop.entities);
+const scavengerWorld = new World();
+scavengerWorld.patches = [];
+scavengerWorld.debris = [{ x: 3140, y: 3000, r: 20 }];
+new OrganismAI(CONFIG.ai).update(STEP, scavengerPop, { x: 5000, y: 5000, radius: 26 }, scavengerWorld);
+check('амёба-собиратель самостоятельно выбирает органический детрит', amoebaScavenger.aiState === 'forage' && amoebaScavenger.aiSteering?.x > 0.9);
+const scavengerEnergy = amoebaScavenger.energy;
+new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0 }).update(STEP, scavengerPop, scavengerWorld);
+check('амёба-собиратель получает энергию, поглощая органический остаток', amoebaScavenger.energy > scavengerEnergy && scavengerWorld.debris.length === 0);
 
 const hunter = new Organism({ species: SPECIES_BY_ID.get('predatorySpirilla'), x: 3300, y: 3300, rng });
 const hunterPrey = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3350, y: 3300, rng });
