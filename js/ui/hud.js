@@ -24,6 +24,8 @@ export class Hud {
     this.stageEl = document.getElementById('stage');
     this.zoneEl = document.getElementById('zone');
     this.debugEl = document.getElementById('debug');
+    this.purgeButton = document.getElementById('purge-parasite');
+    this.purgeButton.addEventListener('click', () => this.onPurgeParasite?.());
     this.gameOverEl = document.getElementById('game-over');
     this.restartButton = document.getElementById('restart-button');
     this.deathSummary = document.getElementById('death-summary');
@@ -160,6 +162,10 @@ export class Hud {
     this.acc = 0;
 
     const p = game.player;
+    const attachedParasites = game.population.entities.filter(entity => entity.playerAttached).length;
+    this.purgeButton.hidden = attachedParasites === 0;
+    this.purgeButton.disabled = game.survival.purgeCooldown > 0 || p.energy < (game.survival.cfg.parasitePurgeEnergy || 12);
+    this.purgeButton.textContent = attachedParasites > 1 ? `СБРОСИТЬ ПАРАЗИТОВ (${attachedParasites}) · Q` : 'СБРОСИТЬ ПАРАЗИТА · Q';
     const speed = Math.hypot(p.vx, p.vy);
     const stage = this._stageName(p.radius);
 
@@ -197,6 +203,7 @@ export class Hud {
     if (p.toxin > 10) this.zoneEl.textContent += ` · токсины ${Math.round(p.toxin)}%`;
     if (p.capture.active) this.zoneEl.textContent += ' · поглощение';
     if (game.feeding?.message) this.zoneEl.textContent += ` · ${game.feeding.message}`;
+    if (game.survival?.notice) this.zoneEl.textContent += ` · ${game.survival.notice}`;
 
     if (this.debug) {
       const census = [...game.population.census()]
