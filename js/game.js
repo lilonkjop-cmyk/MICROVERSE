@@ -106,16 +106,34 @@ export class Game {
     this.ecosystem.update(dt, this.population, this.world);
     this.survival.update(dt, this.player, this.population, this.world, this.feeding);
     this.research.update(dt, this.player, this.population, this.world);
-    if (this.player.dead) return;
+    if (this.player.dead) { this._recordDeath(); return; }
     this.collisions.resolve(this.population, this.player, this.world);
     this.feeding.update(dt, this.player, this.population, this.world, intent.capture);
     this.camera.update(dt, p);
     this.input.tick(dt);
   }
 
+  _recordDeath() {
+    if (this.deathRecorded) return;
+    this.deathRecorded = true;
+    const p = this.player;
+    const radius = Math.max(8, p.radius * 0.72);
+    this.world.debris.push({
+      x: p.x, y: p.y, r: radius, rot: 0, spin: 0.12,
+      variant: 3, alpha: 0.72, baseAlpha: 0.72, speed: 1.2,
+      angle: 0.4, wander: 0.35, phase: this.time,
+      decay: CONFIG.ecosystem.remainsLifetime, remains: true,
+      nutrientValue: CONFIG.ecosystem.remainsNutrient * Math.max(1, p.mass / 3),
+    });
+    this.deathSummary = `Жизнь: ${Math.floor(this.time)} сек. · масса: ${p.mass.toFixed(1)} · виды: ${this.research.species.size}/12 · очки исследований: ${this.research.points}`;
+  }
+
   restart() {
     const spawn = this.world.center;
     this.player = new Player({ x: spawn.x, y: spawn.y, radius: CONFIG.player.startRadius, seed: 4242 });
+    this.time = 0;
+    this.deathRecorded = false;
+    this.deathSummary = '';
     this.camera.snapTo(spawn.x, spawn.y);
     this.feeding = new FeedingSystem({ ...CONFIG.feeding });
     this.evolution = new EvolutionSystem(this.player, this.feeding, CONFIG);
@@ -144,6 +162,7 @@ export class Game {
     const ms = performance.now() - t0;
     this.renderMs = this.renderMs ? this.renderMs + (ms - this.renderMs) * 0.15 : ms;
     this.hud.update(this, fps);
-    if (this.player.dead) this.hud.showGameOver();
+    if (this.player.dead && !this.hud.gameOverEl.hidden) return;
+    if (this.player.dead) this.hud.showGameOver(this.deathSummary || '');
   }
 }
