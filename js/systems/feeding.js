@@ -190,6 +190,7 @@ export class FeedingSystem {
 
   _consume(target, player, population, world) {
     const radius = target.radius;
+    if (target.kind === 'organism') this.onConsumed?.(target.ref.species.id, target.ref.variant?.id || null);
     let energy = 3;
     let mass = 1;
     const angle = this.hold
