@@ -14,6 +14,13 @@ export class Hud {
     this.gameOverEl = document.getElementById('game-over');
     this.restartButton = document.getElementById('restart-button');
     this.restartButton.addEventListener('click', () => this.onRestart?.());
+    this.journalPanel = document.getElementById('journal-panel');
+    this.journalContent = document.getElementById('journal-content');
+    this.journalProgress = document.getElementById('journal-progress');
+    this.researchPoints = document.getElementById('research-points');
+    this.journalOpen = document.getElementById('journal-open');
+    this.journalOpen.addEventListener('click', () => this.toggleJournal());
+    document.getElementById('journal-close').addEventListener('click', () => this.toggleJournal());
     this.evolutionPanel = document.getElementById('evolution-panel');
     this.evolutionContent = document.getElementById('evolution-content');
     this.evolutionPoints = document.getElementById('evolution-points');
@@ -28,6 +35,24 @@ export class Hud {
     });
     this.acc = 0;
     this.debug = false;
+  }
+
+  toggleJournal() {
+    this.journalPanel.hidden = !this.journalPanel.hidden;
+    if (!this.journalPanel.hidden) this._renderJournal();
+  }
+
+  _renderJournal() {
+    const research = this.game?.research;
+    if (!research) return;
+    const entries = research.getDiscoveredSpecies();
+    const zones = research.getDiscoveredZones();
+    const variants = research.getRareVariants();
+    this.journalProgress.textContent = `Виды ${entries.length}/12 · зоны ${zones.length}/6 · редкие формы ${variants.length} · изучено ${entries.filter(e => e.studied).length}`;
+    const speciesHtml = entries.length ? entries.map(e => `<article class="journal-entry"><b>${e.name}${e.studied ? ' · изучен' : ' · наблюдение'}</b><p>${e.description}. Питание: ${e.diet}. Поведение: ${e.behavior}.</p><small>Среда: ${e.zones.join(', ')} · опасность: ${['безопасный','низкая','умеренная','высокая','очень высокая'][e.danger]} · встреч: ${e.sightings}</small></article>`).join('') : '<p class="journal-entry journal-unknown">Пока никого не удалось рассмотреть. Подплыви ближе к обитателям.</p>';
+    const zoneHtml = zones.length ? zones.map(z => `<article class="journal-entry"><b>${z.name}</b><p>Микрозона отмечена во время исследования.</p></article>`).join('') : '<p class="journal-entry journal-unknown">Микрозоны будут отмечаться по мере путешествия.</p>';
+    const variantHtml = variants.length ? variants.map(v => `<article class="journal-entry"><b>${v.speciesId} · люминесцентный вариант</b><p>Редкая форма с усиленным свечением, немного крупнее и быстрее обычной.</p></article>`).join('') : '<p class="journal-entry journal-unknown">Редкие формы ещё не обнаружены.</p>';
+    this.journalContent.innerHTML = `<section class="journal-section"><h3>Обитатели</h3>${speciesHtml}</section><section class="journal-section"><h3>Микрозоны</h3>${zoneHtml}</section><section class="journal-section"><h3>Редкие варианты</h3>${variantHtml}</section>`;
   }
 
   showGameOver() { this.gameOverEl.hidden = false; }
@@ -68,6 +93,8 @@ export class Hud {
   update(game, fps) {
     this.game = game;
     this.evolutionPoints.textContent = game.evolution.points;
+    this.researchPoints.textContent = game.research.points;
+    if (!this.journalPanel.hidden) this._renderJournal();
     if (!this.evolutionPanel.hidden) this._renderEvolution();
     // Обновляем не чаще 8 раз в секунду — этого достаточно и дёшево.
     this.acc += 1 / Math.max(1, fps || 60);
@@ -82,6 +109,7 @@ export class Hud {
     this.statsEl.innerHTML =
       `<span class="stat"><b>${p.mass.toFixed(2)}</b><i>масса</i></span>` +
       `<span class="stat"><b>${game.evolution.points}</b><i>эволюция</i></span>` +
+      `<span class="stat"><b>${game.research.points}</b><i>исследования</i></span>` +
       `<span class="stat"><b>${Math.round(p.health)}%</b><i>здоровье</i></span>` +
       `<span class="stat"><b>${Math.round(p.oxygen)}%</b><i>кислород</i></span>` +
       `<span class="stat"><b>${Math.round(p.energy / Math.max(1, p.maxEnergy) * 100)}%</b><i>энергия</i></span>` +
