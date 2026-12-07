@@ -470,6 +470,8 @@ const feedPop = { entities: [prey], grid: new SpatialGrid(CONFIG.population.grid
 feedPop.grid.rebuild(feedPop.entities);
 const feedWorld = { debris: [] };
 const feederSystem = new FeedingSystem(CONFIG.feeding);
+let consumedSpecies = null;
+feederSystem.onConsumed = (speciesId) => { consumedSpecies = speciesId; };
 feeder.energy = 40;
 const energyBefore = feeder.energy;
 const massBefore = feeder.mass;
@@ -485,6 +487,7 @@ feedPop.grid.queryCircle(prey.x, prey.y, 1, (item) => { if (item === prey) preyS
 check('поглощённая добыча удаляется из сетки столкновений', !preyStillInCollisionGrid);
 
 for (let i = 0; i < 100; i++) feederSystem.update(STEP, feeder, feedPop, feedWorld, true);
+check('питание сообщает системе исследований о поглощённом виде', consumedSpecies === 'cocci');
 check('после переваривания возвращается энергия', feeder.energy > energyBefore);
 check('после переваривания увеличивается масса', feeder.mass > massBefore);
 check('пищеварительная вакуоль получает содержимое', Math.min(...feeder.vacuoles.map((v) => v.filled)) > vacuoleBefore);
@@ -655,7 +658,9 @@ check('экран результатов получает данные о зав
 Game.prototype._recordDeath.call(deathHarness);
 check('одна смерть создаёт только один органический остаток', deathHarness.world.debris.length === 1);
 const restartParasite = { playerAttached: true, parasiteClock: 0.4 };
+const persistentResearch = new ResearchSystem();
 const restartHarness = {
+  research: persistentResearch, time: 96,
   world: { center: { x: 2500, y: 2500 } },
   camera: { snapTo: (x, y) => { restartHarness.cameraPosition = { x, y }; } },
   population: { entities: [restartParasite] },
@@ -664,7 +669,8 @@ const restartHarness = {
 Game.prototype.restart.call(restartHarness);
 check('перезапуск создаёт живую клетку с полным здоровьем', restartHarness.player.health === 100 && !restartHarness.player.dead);
 check('перезапуск сбрасывает паразита, прикреплённого к погибшей клетке', !restartParasite.playerAttached && restartParasite.parasiteClock === 0);
-check('перезапуск возвращает камеру и скрывает экран гибели', restartHarness.cameraPosition.x === 2500 && restartHarness.hidden === true);
+check('перезапуск возвращает камеру, скрывает экран гибели и обнуляет таймер жизни', restartHarness.cameraPosition.x === 2500 && restartHarness.hidden === true && restartHarness.time === 0);
+check('биологический журнал переживает перезапуск жизни', restartHarness.research === persistentResearch);
 
 
 console.log('research and biological journal:');
@@ -684,6 +690,10 @@ research.markConsumed('bacilli');
 check('поглощение незнакомого вида сразу завершает его изучение', research.species.get('bacilli').studied && research.points === 25);
 const rareOrganism = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 1, y: 496, rng: makeRng(7) });
 check('редкий вариант получает визуальную палитру и усиленные параметры даже у колоний', !!rareOrganism.variant && rareOrganism.species.visualKey === rareOrganism.variant.id && rareOrganism.radius > SPECIES_BY_ID.get('colonialCocci').radius * 1.8 && rareOrganism.maxSpeed > SPECIES_BY_ID.get('colonialCocci').speed * 0.6);
+const scanResearch = new ResearchSystem();
+const scanOrganism = { id: 88, species: { id: 'spirilla' }, fade: 1, variant: null };
+scanResearch.update(0.4, { x: 100, y: 100 }, { grid: { queryCircle: (x, y, r, cb) => cb(scanOrganism) } }, { zoneAt: () => ({ type: { id: 'mineral' }, influence: 0.12 }) });
+check('реальный цикл исследования открывает посещённую микрозону и замеченный вид', scanResearch.zones.has('mineral') && scanResearch.species.has('spirilla'));
 
 console.log('long-running ecosystem:');
 const longWorld = new World();
