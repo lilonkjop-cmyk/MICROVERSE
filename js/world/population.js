@@ -22,6 +22,8 @@ export class Population {
     this.spawned = 0;
     this.removed = 0;
     this.nextId = 0;
+    this.lodUpdates = 0;
+    this.fullRateUpdates = 0;
   }
 
   get count() {
@@ -31,8 +33,23 @@ export class Population {
   update(dt, camera) {
     this.time += dt;
 
+    const view = camera.viewBounds ? camera.viewBounds(180) : null;
     for (let i = 0; i < this.entities.length; i++) {
-      this.entities[i].update(dt, this.world);
+      const organism = this.entities[i];
+      const inActiveView = !view || (organism.x >= view.x && organism.x <= view.x + view.w && organism.y >= view.y && organism.y <= view.y + view.h);
+      if (inActiveView) {
+        organism._lodElapsed = 0;
+        organism.update(dt, this.world);
+        this.fullRateUpdates++;
+      } else {
+        organism._lodElapsed = (organism._lodElapsed || 0) + dt;
+        if (organism._lodElapsed >= 1 / 20) {
+          const elapsed = organism._lodElapsed;
+          organism._lodElapsed = 0;
+          organism.update(elapsed, this.world);
+          this.lodUpdates++;
+        }
+      }
     }
 
     // Убираем тех, кто остался далеко позади.
