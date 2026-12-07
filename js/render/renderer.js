@@ -21,7 +21,15 @@ export class Renderer {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.render.maxDpr);
+    const deviceDpr = window.devicePixelRatio || 1;
+    const compactScreen = window.matchMedia?.('(max-width: 720px), (pointer: coarse)')?.matches || Math.min(window.innerWidth, window.innerHeight) < 600;
+    const deviceMemory = navigator.deviceMemory || 4;
+    const hardwareThreads = navigator.hardwareConcurrency || 4;
+    const lowEnd = deviceMemory <= 2 || hardwareThreads <= 4;
+    const qualityCap = compactScreen
+      ? (lowEnd ? CONFIG.render.lowEndMobileDpr : CONFIG.render.mobileDpr)
+      : (lowEnd ? CONFIG.render.lowEndDpr : CONFIG.render.maxDpr);
+    const dpr = Math.min(deviceDpr, qualityCap);
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.w = w;
