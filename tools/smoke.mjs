@@ -682,7 +682,7 @@ research.discoverVariant('cocci:luminous', 'cocci');
 check('редкий вариант отдельно заносится в журнал и приносит очки', research.variants.has('cocci:luminous') && research.points === 18);
 research.markConsumed('bacilli');
 check('поглощение незнакомого вида сразу завершает его изучение', research.species.get('bacilli').studied && research.points === 25);
-const rareOrganism = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 200, y: 200, rng: () => 0 });
+const rareOrganism = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 1, y: 496, rng: makeRng(7) });
 check('редкий вариант получает визуальную палитру и усиленные параметры даже у колоний', !!rareOrganism.variant && rareOrganism.species.visualKey === rareOrganism.variant.id && rareOrganism.radius > SPECIES_BY_ID.get('colonialCocci').radius * 1.8 && rareOrganism.maxSpeed > SPECIES_BY_ID.get('colonialCocci').speed * 0.6);
 
 console.log('long-running ecosystem:');
