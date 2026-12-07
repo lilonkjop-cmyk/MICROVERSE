@@ -32,7 +32,12 @@ export class OrganismAI {
       organism.aiClock = (organism.aiClock || 0) - dt;
       if (organism.aiClock > 0) continue;
       const thinkScale = organism.species.behavior?.think ?? 1;
-      organism.aiClock = (this.cfg.thinkInterval || 0.24) * thinkScale * (0.75 + (organism.id % 7) * 0.07);
+      const dx = organism.x - player.x;
+      const dy = organism.y - player.y;
+      const activeRadius = this.cfg.activeThinkRadius || 520;
+      const distant = dx * dx + dy * dy > activeRadius * activeRadius;
+      const lodScale = distant ? (this.cfg.distantThinkScale || 2.5) : 1;
+      organism.aiClock = (this.cfg.thinkInterval || 0.24) * thinkScale * lodScale * (0.75 + (organism.id % 7) * 0.07);
       this._decide(organism, population.grid, player, world);
     }
   }
