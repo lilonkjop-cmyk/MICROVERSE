@@ -22,6 +22,7 @@ import { Game } from '../js/game.js';
 import { SPECIES, SPECIES_BY_ID, speciesForZone } from '../js/data/species.js';
 import { makeRng } from '../js/core/rng.js';
 import { CONFIG } from '../js/config.js';
+import { SaveManager } from '../js/systems/saveManager.js';
 
 let failed = 0;
 function check(name, cond, info = '') {
@@ -717,6 +718,27 @@ const scanResearch = new ResearchSystem();
 const scanOrganism = { id: 88, species: { id: 'spirilla' }, fade: 1, variant: null };
 scanResearch.update(0.4, { x: 100, y: 100 }, { grid: { queryCircle: (x, y, r, cb) => cb(scanOrganism) } }, { zoneAt: () => ({ type: { id: 'mineral' }, influence: 0.12 }) });
 check('реальный цикл исследования открывает посещённую микрозону и замеченный вид', scanResearch.zones.has('mineral') && scanResearch.species.has('spirilla'));
+
+
+console.log('local saves:');
+const memory = new Map();
+const storage = { getItem: k => memory.get(k) ?? null, setItem: (k,v) => memory.set(k,v), removeItem: k => memory.delete(k) };
+const saver = new SaveManager(storage);
+const saveGame = {
+  evolution: { points: 9, totalEarned: 14, unlocked: new Set(['move_speed','invalid']) },
+  research: { points: 11, totalPoints: 19, species: new Map([['cocci',{sightings:3,studied:true,seenIds:new Set([1,2,3])}]]), zones:new Set(['open','invalid']), variants:new Set(['cocci:luminous']) },
+};
+check('сохранение записывает прогресс и настройки', saver.save(saveGame,{soundEnabled:false,volume:0.7,reducedMotion:true}));
+const loaded = saver.load();
+check('загрузка восстанавливает настройки, очки и валидные открытия', loaded.settings.soundEnabled===false && loaded.settings.volume===0.7 && loaded.evolution.points===9 && loaded.evolution.unlocked.length===1 && loaded.research.species[0][1].studied && loaded.research.zones.length===1);
+const applyHarness = { evolution:{unlocked:new Set(),_apply(){this.applied=true;}}, research:{species:new Map(),zones:new Set(),variants:new Set()} };
+SaveManager.apply(applyHarness,loaded);
+check('загрузка применяет улучшения и восстанавливает коллекции журнала', applyHarness.evolution.applied && applyHarness.evolution.unlocked.has('move_speed') && applyHarness.research.species.get('cocci').seenIds instanceof Set);
+memory.set('microverse.save','{broken');
+check('повреждённое сохранение безопасно сбрасывается', saver.load()===null && !memory.has('microverse.save'));
+memory.set('microverse.save',JSON.stringify({version:999}));
+check('неподдерживаемая версия не загружается как валидная', saver.load()===null);
+check('сброс удаляет локальный прогресс', saver.save(saveGame,{}) && saver.reset() && saver.load()===null);
 
 console.log('long-running ecosystem:');
 const longWorld = new World();

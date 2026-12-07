@@ -7,6 +7,17 @@ import { EVOLUTION_BRANCHES } from '../systems/evolution.js';
 export class Hud {
   constructor() {
     this.root = document.getElementById('hud');
+    this.settingsPanel = document.getElementById('settings-panel');
+    this.settingsButton = document.getElementById('settings-open');
+    this.menu = document.getElementById('main-menu');
+    this.settings = { soundEnabled: true, volume: 0.35, reducedMotion: false };
+    this.settingsButton.addEventListener('click', () => { this.settingsPanel.hidden = !this.settingsPanel.hidden; });
+    document.getElementById('settings-close').addEventListener('click', () => { this.settingsPanel.hidden = true; });
+    document.getElementById('start-button').addEventListener('click', () => this.onStart?.());
+    document.getElementById('sound-enabled').addEventListener('change', e => this._changeSettings({ soundEnabled: e.target.checked }));
+    document.getElementById('sound-volume').addEventListener('input', e => this._changeSettings({ volume: Number(e.target.value) }));
+    document.getElementById('reduced-motion').addEventListener('change', e => this._changeSettings({ reducedMotion: e.target.checked }));
+    document.getElementById('save-reset').addEventListener('click', () => { if (confirm('Удалить весь сохранённый прогресс и настройки? Это действие нельзя отменить.')) this.onResetSave?.(); });
     this.statsEl = document.getElementById('stats');
     this.stageEl = document.getElementById('stage');
     this.zoneEl = document.getElementById('zone');
@@ -38,7 +49,7 @@ export class Hud {
     this.debug = false;
   }
 
-  toggleJournal() {
+  applySettings(settings) {\n    this.settings = { ...this.settings, ...settings };\n    document.getElementById('sound-enabled').checked = this.settings.soundEnabled;\n    document.getElementById('sound-volume').value = this.settings.volume;\n    document.getElementById('reduced-motion').checked = this.settings.reducedMotion;\n    document.body.classList.toggle('reduced-motion', this.settings.reducedMotion);\n  }\n\n  _changeSettings(patch) {\n    this.settings = { ...this.settings, ...patch };\n    document.body.classList.toggle('reduced-motion', this.settings.reducedMotion);\n    this.onSettingsChange?.({ ...this.settings });\n  }\n\n  hideMainMenu() { this.menu.hidden = true; }\n\n  toggleJournal() {
     this.journalPanel.hidden = !this.journalPanel.hidden;
     if (!this.journalPanel.hidden) this._renderJournal();
   }

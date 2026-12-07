@@ -14,6 +14,8 @@ import { Renderer } from './render/renderer.js';
 import { Hud } from './ui/hud.js';
 import { clamp } from './core/math.js';
 import { CONFIG } from './config.js';
+import { SaveManager } from './systems/saveManager.js';
+import { AudioManager } from './systems/audio.js';
 
 /**
  * Сборка игры: мир + организм + камера + ввод + рендер.
@@ -52,9 +54,21 @@ export class Game {
     this.research = new ResearchSystem();
     this.feeding.onConsumed = (speciesId, variantId) => this.research.markConsumed(speciesId, variantId);
 
+    this.saveManager = new SaveManager();
+    this.savedState = this.saveManager.load();
+    this.settings = this.savedState?.settings || { soundEnabled: true, volume: 0.35, reducedMotion: false };
+    this.audio = new AudioManager({ enabled: this.settings.soundEnabled, volume: this.settings.volume });
     this.renderer = new Renderer(canvas);
     this.input = new Input(canvas);
     this.hud = new Hud();
+    this.hud.applySettings(this.settings);
+    SaveManager.apply(this, this.savedState);
+    this.research.onChange = () => this.persist();
+    this.hud.onSettingsChange = (settings) => { this.settings = settings; this.audio.setEnabled(settings.soundEnabled); this.audio.setVolume(settings.volume); this.persist(); };
+    this.hud.onStart = async () => { await this.audio.unlock(); this.hud.hideMainMenu(); };
+    this.hud.onResetSave = () => { this.saveManager.reset(); location.reload(); };
+    this.hud.onUpgrade = () => { this.audio.cue('evolve'); this.persist(); };
+    this.hud.onStart?.();
 
     this.time = 0;
     this.debug = false;
@@ -125,6 +139,8 @@ export class Game {
       decay: CONFIG.ecosystem.remainsLifetime, remains: true,
       nutrientValue: CONFIG.ecosystem.remainsNutrient * Math.max(1, p.mass / 3),
     });
+    this.audio.cue('death');
+    this.persist();
     this.deathSummary = `Жизнь: ${Math.floor(this.time)} сек. · масса: ${p.mass.toFixed(1)} · виды: ${this.research.species.size}/12 · очки исследований: ${this.research.points}`;
   }
 
@@ -144,8 +160,12 @@ export class Game {
       if (organism.playerAttached) { organism.playerAttached = false; organism.parasiteClock = 0; }
     }
     this.hud.evolutionSignature = null;
+    SaveManager.apply(this, this.savedState);
+    this.persist();
     this.hud.hideGameOver();
   }
+
+  persist() { return this.saveManager?.save(this, this.settings) ?? false; }
 
   render(alpha, now, fps) {
     const t0 = performance.now();

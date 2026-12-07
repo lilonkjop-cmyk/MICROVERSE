@@ -245,3 +245,54 @@ body.debug #debug {
 .journal-organism-icon.morph-cyanobacteria { width:34px; height:10px; border:0; background:radial-gradient(circle,rgba(var(--journal-rgb),.95) 0 4px,transparent 4.5px) 0 0/11px 10px repeat-x; box-shadow:none; }
 .journal-organism-icon.morph-ciliate { width:24px; height:16px; border-radius:50%; }
 .journal-organism-icon.morph-amoeboid { width:22px; height:22px; border-radius:42% 58% 61% 39% / 54% 38% 62% 46%; }
+
+/* Stage 10 — refined laboratory interface */
+#main-menu { position:fixed; inset:0; z-index:12; display:grid; place-items:center; overflow:hidden; background:radial-gradient(ellipse at 50% 46%,rgba(20,75,75,.22),transparent 42%),linear-gradient(145deg,#030b13 0%,#071722 52%,#030a12 100%); }
+#main-menu[hidden] { display:none; }
+#main-menu::before,#main-menu::after { content:""; position:absolute; width:min(72vw,720px); aspect-ratio:1; border:1px solid rgba(126,226,195,.12); border-radius:50%; box-shadow:0 0 90px rgba(50,170,145,.06),inset 0 0 90px rgba(50,170,145,.04); }
+#main-menu::after { width:min(52vw,520px); border-style:dashed; opacity:.55; animation:micro-orbit 90s linear infinite; }
+.menu-orbit { position:absolute; width:min(36vw,360px); aspect-ratio:1; border:1px solid rgba(130,224,197,.13); border-radius:50%; box-shadow:0 0 80px rgba(82,204,166,.1),inset 0 0 50px rgba(82,204,166,.08); }
+.menu-orbit::before,.menu-orbit::after { content:""; position:absolute; width:10px; height:10px; border-radius:50%; background:#a5f4d1; box-shadow:0 0 24px #7ce8bc; top:15%; left:18%; }
+.menu-orbit::after { width:5px;height:5px;top:78%;left:82%;opacity:.7; }
+.menu-content { position:relative; z-index:1; width:min(560px,calc(100vw - 44px)); text-align:center; padding:54px 28px; }
+.menu-kicker { color:rgba(160,225,205,.55); font-size:9px; letter-spacing:.36em; }
+.menu-content h1 { margin:22px 0 12px; font:300 clamp(38px,8vw,68px)/1 var(--font); letter-spacing:.19em; color:#e2fff3; text-shadow:0 0 42px rgba(115,236,190,.18); }
+.menu-content h1 span { color:#8ce9c0; }
+.menu-content p { color:rgba(210,241,228,.66); font:300 14px/1.7 var(--font); letter-spacing:.06em; }
+.menu-rule { display:flex; justify-content:center; gap:clamp(12px,4vw,34px); margin:28px 0 34px; color:rgba(145,220,194,.42); font-size:8px; letter-spacing:.17em; }
+#start-button { min-width:min(310px,100%); padding:16px 22px; border:1px solid rgba(135,237,194,.55); border-radius:3px; background:linear-gradient(110deg,rgba(71,169,135,.18),rgba(30,93,89,.2)); color:#c8ffe5; font:11px var(--font); letter-spacing:.16em; box-shadow:0 0 32px rgba(90,218,170,.08),inset 0 0 22px rgba(90,218,170,.05); transition:transform .2s,border-color .2s,background .2s; }
+#start-button:hover { transform:translateY(-2px); border-color:#a7f5d2; background:rgba(71,169,135,.26); }
+#start-button span { margin-left:18px; font-size:16px; }
+.menu-content>small { display:block; margin-top:20px; color:rgba(180,220,205,.36); font-size:9px; letter-spacing:.1em; }
+#settings-open,#journal-open,#evolution-open { z-index:3; backdrop-filter:blur(14px); box-shadow:0 5px 24px rgba(0,0,0,.18); transition:background .2s,border-color .2s,transform .2s; }
+#settings-open { position:absolute; top:16px; right:max(20px,env(safe-area-inset-right)); pointer-events:auto; border:1px solid rgba(160,205,194,.22); border-radius:5px; padding:9px 12px; color:rgba(215,245,232,.72); background:rgba(4,16,26,.78); font:9px var(--font); letter-spacing:.14em; }
+#settings-open:hover,#journal-open:hover,#evolution-open:hover { transform:translateY(-1px); background:rgba(18,48,55,.94); border-color:rgba(142,240,196,.58); }
+#settings-panel { position:absolute; z-index:5; pointer-events:auto; right:max(18px,env(safe-area-inset-right)); top:54px; width:min(360px,calc(100vw - 28px)); padding:20px; border:1px solid rgba(150,210,194,.24); border-radius:7px; background:linear-gradient(150deg,rgba(8,25,35,.98),rgba(3,13,22,.98)); box-shadow:0 20px 70px rgba(0,0,0,.48); backdrop-filter:blur(18px); }
+#settings-panel[hidden] { display:none; }
+.setting-row { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:14px 0; border-top:1px solid rgba(160,220,200,.09); }
+.setting-row span b { display:block; color:#d8f7ec; font-size:11px; font-weight:500; }
+.setting-row span small { display:block; margin-top:5px; color:rgba(200,230,218,.42); font-size:9px; }
+.setting-row input { accent-color:#8ef0c4; }
+.setting-row input[type=range] { width:112px; }
+.danger-action { width:100%; margin-top:14px; padding:11px; border:1px solid rgba(232,115,125,.3); border-radius:4px; color:#e9a2a8; background:rgba(130,35,48,.1); font:9px var(--font); letter-spacing:.12em; }
+.danger-action:hover { background:rgba(130,35,48,.22); border-color:rgba(232,115,125,.6); }
+.save-status { min-height:24px; margin:12px 0 0; color:rgba(190,230,214,.42); font-size:9px; line-height:1.5; }
+#journal-panel,#evolution-panel { backdrop-filter:blur(18px); border-radius:7px; box-shadow:0 22px 70px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.025); }
+.evolution-head button { width:30px;height:30px;border:1px solid rgba(160,220,200,.15);border-radius:4px;cursor:pointer; }
+.upgrade { padding:13px 0; }
+.upgrade button { min-height:34px; cursor:pointer; transition:background .18s,border-color .18s; }
+.upgrade button:not(:disabled):hover { background:rgba(142,240,196,.17); border-color:rgba(142,240,196,.6); }
+#game-over>div { border-radius:6px; backdrop-filter:blur(18px); }
+#restart-button { cursor:pointer; transition:background .2s,transform .2s; }
+#restart-button:hover { transform:translateY(-1px); background:rgba(142,240,196,.2); }
+body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+@keyframes micro-orbit { to { transform:rotate(360deg); } }
+@media(max-width:720px) {
+ #settings-open { top:12px;right:12px;padding:8px 10px;font-size:8px; }
+ #settings-panel { top:48px;right:10px;width:calc(100vw - 20px); }
+ .menu-content { padding:36px 12px; }
+ .menu-content h1 { letter-spacing:.12em; }
+ .menu-rule { gap:12px;font-size:7px; }
+ #journal-open { top:116px; }
+ #evolution-open { top:72px; }
+}
