@@ -60,6 +60,8 @@ export const CONFIG = {
     foodGridRefresh: 0.75,
     threatSizeRatio: 1.85,
     minFoodRadius: 7,
+    activeThinkRadius: 520,
+    distantThinkScale: 2.5,
   },
 
   feeding: {
@@ -133,7 +135,10 @@ export const CONFIG = {
   },
 
   render: {
-    maxDpr: 2,
+    maxDpr: 1.75,
+    mobileDpr: 1.5,
+    lowEndDpr: 1.4,
+    lowEndMobileDpr: 1.2,
     moteAlpha: 0.9,
   },
 };
