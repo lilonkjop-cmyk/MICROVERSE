@@ -199,7 +199,29 @@ body.debug #debug {
 .evolution-head strong { display:block; color:var(--accent); font-size:15px; }
 .evolution-head small { display:block; margin-top:5px; color:var(--ink-dim); font-size:10px; }
 .evolution-head button { pointer-events:auto; background:none; color:var(--ink); border:0; font-size:24px; }
-.evolution-branch { margin:12px 0 18px; }
+.evolution-progress { padding:10px 12px; margin:10px 0 16px; border:1px solid rgba(142,240,196,.16); border-radius:8px; background:rgba(142,240,196,.045); }
+.evolution-progress b { display:block; color:#b6ffdc; font-size:16px; }
+.evolution-progress span { display:block; margin-top:3px; color:var(--ink-dim); font-size:10px; }
+.evolution-progress-track { height:4px; margin-top:9px; overflow:hidden; border-radius:5px; background:rgba(255,255,255,.08); }
+.evolution-progress-track i { display:block; height:100%; background:rgba(142,240,196,.72); transition:width .2s ease; }
+.evolution-branch { margin:12px 0 18px; padding:0 0 4px; }
+.evolution-branch-desc { margin:-3px 0 8px; color:var(--ink-dim); font-size:10px; line-height:1.4; }
+.evolution-branch h3 { margin:0 0 8px; color:#b6ffdc; font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
+.upgrade { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 0; border-top:1px solid rgba(142,240,196,.1); }
+.upgrade-info { min-width:0; flex:1; }
+.upgrade b { font-size:11px; font-weight:600; }
+.upgrade p { margin:4px 0 0; color:var(--ink-dim); font-size:10px; line-height:1.4; }
+.upgrade-requires { display:block; margin-top:4px; color:rgba(172,205,194,.62); font-size:9px; line-height:1.35; }
+.upgrade button { flex:0 0 128px; max-width:42%; padding:7px 5px; border:1px solid rgba(142,240,196,.28); border-radius:6px; background:rgba(142,240,196,.08); color:var(--accent); font:9px var(--font); }
+.upgrade.available button { border-color:rgba(142,240,196,.5); background:rgba(142,240,196,.13); }
+.upgrade button:disabled { opacity:.38; }
+.upgrade.owned button { color:#b7ffcd; border-color:rgba(142,240,196,.45); }
+@media(max-width:720px) {
+ #evolution-open { top:76px; right:14px; }
+ #evolution-panel { top:112px; right:10px; width:calc(100vw - 20px); max-height:68vh; overflow:auto; overscroll-behavior:contain; }
+ .upgrade { align-items:flex-start; gap:8px; }
+ .upgrade button { flex-basis:112px; font-size:8px; }
+}
 .evolution-branch h3 { margin:0 0 8px; color:#b6ffdc; font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
 .upgrade { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 0; border-top:1px solid rgba(142,240,196,.1); }
 .upgrade b { font-size:11px; font-weight:600; }
