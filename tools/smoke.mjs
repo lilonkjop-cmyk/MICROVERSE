@@ -315,7 +315,7 @@ decayWorld.update(0.05);
 check('органический остаток постепенно исчезает после разложения', decayWorld.debris.length === 0);
 check('разложение возвращает питательные вещества микрозоне или воде', (decayWorld.nutrientPool || 0) > 0 || decayWorld.patches.some((p) => p.nutrients > 0));
 check('каталог включает два самостоятельных хищных вида', !!SPECIES_BY_ID.get('predatorySpirilla')?.diet && !!SPECIES_BY_ID.get('predatoryCoccus')?.diet);
-check('каталог содержит все 13 видов', SPECIES.length === 13, `${SPECIES.length}`);
+check('каталог содержит все 14 видов', SPECIES.length === 14, `${SPECIES.length}`);
 
 const birthWorld = new World(); const birthPop = new Population(birthWorld, CONFIG.population, 607);
 const parent = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3000, y: 3000, rng });
@@ -800,7 +800,7 @@ check('нулевое здоровье переводит игрока в сос
 const deathHarness = { player: dyingPlayer, world: { debris: [] }, time: 42, deathRecorded: false, research: { species: new Map([['cocci', {}]]), points: 7 } };
 Game.prototype._recordDeath.call(deathHarness);
 check('смерть оставляет органический остаток с питательной ценностью', deathHarness.world.debris.length === 1 && deathHarness.world.debris[0].remains && deathHarness.world.debris[0].nutrientValue > 0);
-check('экран результатов получает данные о завершившейся жизни', deathHarness.deathSummary.includes('42 сек.') && deathHarness.deathSummary.includes('1/13'));
+check('экран результатов получает данные о завершившейся жизни', deathHarness.deathSummary.includes('42 сек.') && deathHarness.deathSummary.includes('1/14'));
 Game.prototype._recordDeath.call(deathHarness);
 check('одна смерть создаёт только один органический остаток', deathHarness.world.debris.length === 1);
 const restartParasite = { playerAttached: true, parasiteClock: 0.4 };
@@ -821,7 +821,7 @@ check('биологический журнал переживает переза
 
 console.log('research and biological journal:');
 const research = new ResearchSystem();
-check('исследовательская система знает тринадцать видов и шесть зон', SPECIES.length === 13 && research.getDiscoveredZones().length === 0);
+check('исследовательская система знает четырнадцать видов и шесть зон', SPECIES.length === 14 && research.getDiscoveredZones().length === 0);
 research.observe('cocci', null, 101);
 research.observe('cocci', null, 101);
 check('повторное наблюдение того же организма не засчитывается как новая встреча', research.species.get('cocci').sightings === 1);
