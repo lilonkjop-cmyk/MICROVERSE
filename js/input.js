@@ -163,6 +163,8 @@ export class Input {
   _touchMove(e) {
     const s = this.stick;
     if (s.active && e.pointerId === s.id) {
+      this.pointer.x = e.clientX;
+      this.pointer.y = e.clientY;
       s.x = e.clientX;
       s.y = e.clientY;
       let dx = s.x - s.ox;
@@ -190,8 +192,10 @@ export class Input {
   _touchUp(e) {
     const s = this.stick;
     if (e.pointerId === s.id) {
+      const wasTap = s.mag < 0.12 && Math.hypot(s.x - s.ox, s.y - s.oy) < 12;
       s.active = false;
       s.id = -1;
+      if (wasTap) this.onTargetSelect?.({ x: s.x, y: s.y, type: 'touch' });
       s.dx = 0;
       s.dy = 0;
       s.mag = 0;
