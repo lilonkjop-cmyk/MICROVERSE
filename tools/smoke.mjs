@@ -482,9 +482,11 @@ const feederSystem = new FeedingSystem(CONFIG.feeding);
 let consumedSpecies = null;
 feederSystem.onConsumed = (speciesId) => { consumedSpecies = speciesId; };
 feeder.energy = 40;
+check('без явного выбора игра не назначает ближайшую добычу автоматически', feederSystem.target === null);
 const energyBefore = feeder.energy;
 const massBefore = feeder.mass;
 const vacuoleBefore = Math.min(...feeder.vacuoles.map((v) => v.filled));
+check('нажатие на конкретную добычу выбирает именно её', feederSystem.selectTargetAt(prey.x, prey.y, feeder, feedPop, feedWorld) && feederSystem.target?.ref === prey);
 feederSystem.update(STEP, feeder, feedPop, feedWorld, true);
 check('при захвате добыча удерживается и помечается captured', prey.captured === true && feeder.capture.holding === true);
 for (let i = 1; i < 120; i++) feederSystem.update(STEP, feeder, feedPop, feedWorld, true);
@@ -505,13 +507,13 @@ const largePop = { entities: [tooLarge], grid: new SpatialGrid(CONFIG.population
 largePop.grid.rebuild(largePop.entities);
 const largeFeeder = new Player({ x: 2500, y: 2500, radius: CONFIG.player.startRadius });
 const largeSystem = new FeedingSystem(CONFIG.feeding);
-largeSystem.update(STEP, largeFeeder, largePop, feedWorld, true);
-check('слишком крупная колония недоступна для захвата', largeSystem.target === null);
+check('слишком крупная колония отклоняется при прямом выборе', !largeSystem.selectTargetAt(tooLarge.x, tooLarge.y, largeFeeder, largePop, feedWorld) && largeSystem.target === null);
 const organic = { x: 2525, y: 2500, r: 12 };
 feedWorld.debris.push(organic);
 const debrisFeeder = new Player({ x: 2500, y: 2500, radius: CONFIG.player.startRadius });
 const debrisPop = { entities: [], grid: new SpatialGrid(CONFIG.population.gridCell) };
 const debrisSystem = new FeedingSystem(CONFIG.feeding);
+check('органический остаток можно выбрать напрямую', debrisSystem.selectTargetAt(organic.x, organic.y, debrisFeeder, debrisPop, feedWorld));
 for (let i = 0; i < 190; i++) debrisSystem.update(STEP, debrisFeeder, debrisPop, feedWorld, true);
 check('органическая частица тоже поглощается', feedWorld.debris.length === 0);
 
@@ -523,6 +525,7 @@ const interruptedPop = { entities: [interruptedPrey], grid: new SpatialGrid(CONF
 interruptedPop.grid.rebuild(interruptedPop.entities);
 const interruptedPlayer = new Player({ x: 2500, y: 2500, radius: CONFIG.player.startRadius });
 const interruptedSystem = new FeedingSystem(CONFIG.feeding);
+interruptedSystem.selectTargetAt(interruptedPrey.x, interruptedPrey.y, interruptedPlayer, interruptedPop, feedWorld);
 for (let i = 0; i < 20; i++) interruptedSystem.update(STEP, interruptedPlayer, interruptedPop, feedWorld, true);
 for (let i = 0; i < 24; i++) interruptedSystem.update(STEP, interruptedPlayer, interruptedPop, feedWorld, false);
 check('отпускание захвата прерывает поглощение', interruptedPop.entities.length === 1 && interruptedSystem.progress === 0);
@@ -535,6 +538,7 @@ const forcedPop = { entities: [forcedPrey], grid: new SpatialGrid(CONFIG.populat
 forcedPop.grid.rebuild(forcedPop.entities);
 const forcedPlayer = new Player({ x: 2500, y: 2500, radius: CONFIG.player.startRadius });
 const forcedSystem = new FeedingSystem(CONFIG.feeding);
+forcedSystem.selectTargetAt(forcedPrey.x, forcedPrey.y, forcedPlayer, forcedPop, feedWorld);
 for (let i = 0; i < 18; i++) forcedSystem.update(STEP, forcedPlayer, forcedPop, feedWorld, true);
 check('прерывание извне отменяет незавершённый захват', forcedSystem.interrupt(forcedPlayer) && forcedSystem.progress === 0 && forcedPop.entities.length === 1);
 check('после внешнего прерывания отростки захвата скрыты', forcedPlayer.capture.active === false);
@@ -601,6 +605,7 @@ const loopEcosystem = {
   },
 };
 const loopGame = {
+  started: true, hud: { isPaused: false },
   time: 0, player: loopPlayer, world: loopWorld, camera: loopCamera,
   input: {
     intent: () => ({ capture: false }),
@@ -610,7 +615,7 @@ const loopGame = {
   survival: { update: () => loopEvents.push('survival') },
   research: { update: () => loopEvents.push('research') },
   collisions: { resolve: () => loopEvents.push('collisions') },
-  feeding: { update: () => loopEvents.push('feeding') },
+  feeding: { target: {}, update: () => loopEvents.push('feeding') },
 };
 Game.prototype.step.call(loopGame, STEP);
 check('автономная экосистема вызывается после ИИ и до столкновений',
@@ -619,8 +624,12 @@ check('автономная экосистема вызывается после
   loopEvents.indexOf('survival') < loopEvents.indexOf('research') &&
   loopEvents.indexOf('research') < loopEvents.indexOf('collisions'),
   loopEvents.join(' → '));
-check('игровой цикл доходит до питания игрока и ввода',
+check('игровой цикл доходит до питания выбранной цели и ввода',
   loopEvents.includes('feeding') && loopEvents.at(-1) === 'input');
+const pausedEvents = [];
+const pausedHarness = { ...loopGame, hud: { isPaused: true }, player: { ...loopPlayer }, input: { intent: () => ({}), tick: () => pausedEvents.push('input') } };
+Game.prototype.step.call(pausedHarness, STEP);
+check('открытая панель ставит симуляцию на паузу', pausedEvents.length === 0 && pausedHarness.time === loopGame.time);
 
 
 console.log('survival and hazards:');
