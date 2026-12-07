@@ -83,7 +83,7 @@ export class SurvivalSystem {
         if (attacked || !hunter.species.diet || hunter.radius < player.radius * this.cfg.predatorSizeRatio) return;
         const reach = hunter.radius + player.radius * 0.72;
         const dx = hunter.x - player.x, dy = hunter.y - player.y;
-        if (dx * dx + dy * dy > reach * reach) continue;
+        if (dx * dx + dy * dy > reach * reach) return;
         this._damage(player, this.cfg.predatorDamage, 'predatorHits', feeding);
         this.attackClock = this.cfg.attackCooldown;
         attacked = true;
