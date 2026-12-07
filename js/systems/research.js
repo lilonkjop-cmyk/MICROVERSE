@@ -107,7 +107,7 @@ export class ResearchSystem {
       const source = SPECIES.find((item) => item.id === id);
       return {
         id, name: data[0], description: data[1], diet: data[2], behavior: data[3], danger: data[4],
-        zones: source.zones, sightings: state.sightings, studied: state.studied,
+        zones: source.zones, morph: source.morph, color: source.palette.rim.join(','), sightings: state.sightings, studied: state.studied,
       };
     });
   }
