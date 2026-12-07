@@ -1,6 +1,8 @@
+import { EVOLUTION_UPGRADE_IDS } from './evolution.js';
+
 const STORAGE_KEY = 'microverse.save';
-const VERSION = 1;
-const UPGRADE_IDS = new Set(['move_speed','move_accel','move_boost','feed_capture','feed_digest','feed_size','defense_mass','defense_energy','defense_metabolism','sense_range','sense_food','sense_threat']);
+const VERSION = 2;
+const UPGRADE_IDS = new Set(EVOLUTION_UPGRADE_IDS);
 const SPECIES_IDS = new Set(['cocci','bacilli','spirilla','colonialCocci','filamentous','cyanobacteria','predatorySpirilla','predatoryCoccus','aggressiveBacillus','parasiticBacillus','predatoryCiliate','vorticella']);
 const ZONE_IDS = new Set(['open','organic','colony','biofilm','mineral','deep']);
 
@@ -20,7 +22,7 @@ export class SaveManager {
       const raw = this.storage?.getItem(STORAGE_KEY);
       if (!raw) return null;
       const data = JSON.parse(raw);
-      if (!data || data.version !== VERSION || typeof data !== 'object') throw new Error('unsupported save');
+      if (!data || ![1, VERSION].includes(data.version) || typeof data !== 'object') throw new Error('unsupported save');
       const settings = data.settings || {};
       const research = data.research || {};
       const evolution = data.evolution || {};
