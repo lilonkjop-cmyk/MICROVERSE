@@ -10,15 +10,26 @@ import { mulberry32 } from '../core/rng.js';
  */
 export class Organism {
   constructor({ species, x, y, rng }) {
-    this.species = species;
+    this.variant = null;
+    if (rng() < 0.018) {
+      const palette = {};
+      for (const [key, color] of Object.entries(species.palette)) {
+        const shift = key === 'core' ? 18 : 10;
+        palette[key] = color.map((channel, index) => Math.max(0, Math.min(255, channel + (index === 0 ? shift : index === 1 ? shift * 0.45 : -shift * 0.25))));
+      }
+      this.variant = { id: `${species.id}:luminous`, name: 'Люминесцентный вариант', speedMul: 1.08, radiusMul: 1.06 };
+      this.species = { ...species, palette, visualKey: this.variant.id };
+    } else {
+      this.species = species;
+    }
 
     this.x = x;
     this.y = y;
     this.vx = 0;
     this.vy = 0;
 
-    this.radius = species.radius * (1 + (rng() * 2 - 1) * (species.radiusVar || 0));
-    this.maxSpeed = species.speed * (0.85 + rng() * 0.35);
+    this.radius = species.radius * (1 + (rng() * 2 - 1) * (species.radiusVar || 0)) * (this.variant?.radiusMul || 1);
+    this.maxSpeed = species.speed * (0.85 + rng() * 0.35) * (this.variant?.speedMul || 1);
 
     this.heading = rng() * TAU;
     this.targetHeading = this.heading;
