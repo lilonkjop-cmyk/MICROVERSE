@@ -740,6 +740,22 @@ memory.set('microverse.save',JSON.stringify({version:999}));
 check('неподдерживаемая версия не загружается как валидная', saver.load()===null);
 check('сброс удаляет локальный прогресс', saver.save(saveGame,{}) && saver.reset() && saver.load()===null);
 
+console.log('population level of detail:');
+let nearUpdates = 0;
+let farUpdates = 0;
+let lodElapsed = 0;
+const lodPop = new Population({ width: 6000, height: 6000 }, { target: 0, despawnRadius: 2000, spawnPerFrame: 0, gridCell: 100 }, 1);
+lodPop.entities = [
+  { x: 0, y: 0, update: () => { nearUpdates++; } },
+  { x: 900, y: 900, update: (dt) => { farUpdates++; lodElapsed += dt; } },
+];
+lodPop.grid.rebuild(lodPop.entities);
+const lodCamera = { x: 0, y: 0, viewBounds: () => ({ x: -200, y: -200, w: 400, h: 400 }) };
+for (let i = 0; i < 6; i++) lodPop.update(1 / 60, lodCamera);
+check('организмы в активной области обновляются каждый шаг', nearUpdates === 6);
+check('дальние организмы обновляются реже, но получают накопленный dt', farUpdates >= 1 && farUpdates < 6 && lodElapsed >= 0.05);
+check('LOD сохраняет всех организмов в пределах радиуса выгрузки', lodPop.count === 2);
+
 console.log('long-running ecosystem:');
 const longWorld = new World();
 const longPop = new Population(longWorld, CONFIG.population, 20261206);
