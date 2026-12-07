@@ -86,6 +86,8 @@ export class Game {
     window.addEventListener('resize', () => this.resize());
 
     this.input.onPress('KeyU', () => this.hud.toggleEvolution());
+    this.input.onPress('KeyQ', () => this._purgeParasites());
+    this.hud.onPurgeParasite = () => this._purgeParasites();
     this.input.onTargetSelect = (point) => {
       if (!this.started || this.hud.isPaused || this.player.dead) return;
       const worldPoint = this.camera.screenToWorld(point.x, point.y);
@@ -138,6 +140,12 @@ export class Game {
     this.feeding.update(dt, this.player, this.population, this.world, !!this.feeding.target);
     this.camera.update(dt, p);
     this.input.tick(dt);
+  }
+
+  _purgeParasites() {
+    const result = this.survival.purgeParasites(this.player, this.population);
+    if (result) this.persist();
+    return result;
   }
 
   _recordDeath() {
