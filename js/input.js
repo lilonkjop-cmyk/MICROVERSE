@@ -79,10 +79,10 @@ export class Input {
 
   _bind() {
     window.addEventListener('keydown', (e) => {
-      if (!this.enabled) return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         e.preventDefault();
       }
+      if (!this.enabled) return;
       if (!this.keys.has(e.code)) {
         this.keys.add(e.code);
         const list = this.pressHandlers.get(e.code);
