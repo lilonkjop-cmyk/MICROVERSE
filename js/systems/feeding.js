@@ -293,6 +293,7 @@ export class FeedingSystem {
     player.capture.progress = 1;
     player.capture.digestProgress = 0;
     player.capture.active = true;
+    energy *= this.cfg.energyMultiplier || 1;
     this.pendingReward = { energy, mass };
   }
 }
