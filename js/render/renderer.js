@@ -89,23 +89,6 @@ export class Renderer {
       ctx.restore();
     }
 
-    const c = ui.capture;
-    ctx.save();
-    ctx.globalAlpha = c.held ? 0.78 : 0.42;
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(180,235,205,0.16)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(210,255,230,0.8)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(225,255,240,0.92)';
-    ctx.font = `600 ${Math.max(11, c.r * 0.34)}px system-ui`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('ЕСТЬ', c.x, c.y);
-    ctx.restore();
-
     const b = ui.boost;
     ctx.save();
     ctx.globalAlpha = b.held ? 0.55 : 0.3;
