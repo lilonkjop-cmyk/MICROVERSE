@@ -381,7 +381,7 @@ const scavengerPop = { entities: [amoebaScavenger], grid: new SpatialGrid(160) }
 scavengerPop.grid.rebuild(scavengerPop.entities);
 const scavengerWorld = new World();
 scavengerWorld.patches = [];
-scavengerWorld.debris = [{ x: 3140, y: 3000, r: 20 }];
+scavengerWorld.debris = [{ x: 3128, y: 3000, r: 20 }];
 new OrganismAI(CONFIG.ai).update(STEP, scavengerPop, { x: 5000, y: 5000, radius: 26 }, scavengerWorld);
 check('амёба-собиратель самостоятельно выбирает органический детрит', amoebaScavenger.aiState === 'forage' && amoebaScavenger.aiSteering?.x > 0.9);
 const scavengerEnergy = amoebaScavenger.energy;
