@@ -138,14 +138,17 @@ export class Hud {
     const branchesHtml = EVOLUTION_BRANCHES.map((branch) => {
       const cards = branch.upgrades.map((upgrade) => {
         const owned = evolution.has(upgrade.id);
-        const required = evolution.requirementsFor(upgrade.id);
-        const ready = required.every(id => evolution.has(id));
-        const enabled = !owned && ready && evolution.points >= upgrade.cost;
-        const waitingFor = required.filter(id => !evolution.has(id))
-          .map(id => nodes.find(node => node.id === id)?.name || id);
-        const label = owned ? 'Открыто' : !ready ? 'Нужен узел выше' : `Открыть · ${upgrade.cost} очк.`;
-        const prereq = required.length
-          ? `<small class="upgrade-requires">${owned ? 'Зависимости выполнены' : ready ? 'Связь с предыдущей мутацией установлена' : 'Сначала: ' + waitingFor.join(', ')}</small>`
+        const requirements = evolution.requirementsFor(upgrade.id);
+        const required = requirements.all;
+        const anyReady = !requirements.any.length || requirements.any.some(id => evolution.has(id));
+        const ready = required.every(id => evolution.has(id)) && anyReady;
+        const enabled = !owned && evolution.canPurchase(upgrade.id);
+        const waitingFor = [...required.filter(id => !evolution.has(id)),
+          ...(anyReady ? [] : requirements.any)].map(id => nodes.find(node => node.id === id)?.name || id);
+        const choiceTaken = requirements.choiceGroup && nodes.some(node => node.choiceGroup === requirements.choiceGroup && node.id !== upgrade.id && evolution.has(node.id));
+        const label = owned ? 'Открыто' : choiceTaken ? 'Выбрана другая линия' : !ready ? 'Нужен узел выше' : evolution.points < upgrade.cost ? `Нужно ${upgrade.cost} очк.` : `Открыть · ${upgrade.cost} очк.`;
+        const prereq = required.length || requirements.any.length
+          ? `<small class="upgrade-requires">${owned ? 'Зависимости выполнены' : choiceTaken ? 'Эта специализация несовместима с уже выбранной' : ready ? 'Условия открытия выполнены' : 'Сначала: ' + waitingFor.join(' или ')}</small>`
           : '<small class="upgrade-requires">Стартовая мутация ветви</small>';
         return `<article class="upgrade ${owned ? 'owned' : ''} ${ready && !owned ? 'available' : ''}">
           <div class="upgrade-info"><b>${upgrade.name}</b><p>${upgrade.desc}</p>${prereq}</div>
