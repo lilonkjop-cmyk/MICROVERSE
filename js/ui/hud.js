@@ -13,6 +13,7 @@ export class Hud {
     this.debugEl = document.getElementById('debug');
     this.gameOverEl = document.getElementById('game-over');
     this.restartButton = document.getElementById('restart-button');
+    this.deathSummary = document.getElementById('death-summary');
     this.restartButton.addEventListener('click', () => this.onRestart?.());
     this.journalPanel = document.getElementById('journal-panel');
     this.journalContent = document.getElementById('journal-content');
@@ -45,6 +46,9 @@ export class Hud {
   _renderJournal() {
     const research = this.game?.research;
     if (!research) return;
+    const signature = `${research.points}:${research.species.size}:${research.zones.size}:${research.variants.size}:${[...research.species.values()].map(e => `${e.sightings}-${e.studied}`).join('|')}`;
+    if (signature === this.journalSignature) return;
+    this.journalSignature = signature;
     const entries = research.getDiscoveredSpecies();
     const zones = research.getDiscoveredZones();
     const variants = research.getRareVariants();
@@ -55,7 +59,7 @@ export class Hud {
     this.journalContent.innerHTML = `<section class="journal-section"><h3>Обитатели</h3>${speciesHtml}</section><section class="journal-section"><h3>Микрозоны</h3>${zoneHtml}</section><section class="journal-section"><h3>Редкие варианты</h3>${variantHtml}</section>`;
   }
 
-  showGameOver() { this.gameOverEl.hidden = false; }
+  showGameOver(summary = '') { this.deathSummary.textContent = summary; this.gameOverEl.hidden = false; }
   hideGameOver() { this.gameOverEl.hidden = true; }
 
   toggleEvolution() {
