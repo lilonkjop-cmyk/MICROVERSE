@@ -46,15 +46,18 @@ export class FeedingSystem {
     this.debrisGrid.rebuild(world.debris);
     this.debrisGrid.queryCircle(x, y, 70, item => consider(item, 'debris'));
     if (!picked) {
+      this.interrupt(player);
       this.message = 'Нажми прямо на организм или органический остаток';
       return false;
     }
     if (picked.radius > player.radius * this.cfg.maxPreyRatio) {
+      this.interrupt(player);
       this.message = 'Эта добыча пока слишком крупная';
       return false;
     }
     const reach = this.cfg.reach + player.radius * 0.45;
     if (Math.hypot(picked.ref.x - player.x, picked.ref.y - player.y) > reach) {
+      this.interrupt(player);
       this.message = 'Подплыви ближе, чтобы захватить выбранную цель';
       return false;
     }
