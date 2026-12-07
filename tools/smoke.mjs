@@ -23,6 +23,7 @@ import { SPECIES, SPECIES_BY_ID, speciesForZone } from '../js/data/species.js';
 import { makeRng } from '../js/core/rng.js';
 import { CONFIG } from '../js/config.js';
 import { SaveManager } from '../js/systems/saveManager.js';
+import { Input } from '../js/input.js';
 
 let failed = 0;
 function check(name, cond, info = '') {
@@ -832,5 +833,24 @@ for (let i = 0; i < 3600; i++) {
 }
 check('экосистема сохраняет рабочую численность после 120 секунд симуляции', longPop.count >= CONFIG.population.target * 0.5 && longPop.count <= CONFIG.ecosystem.maxPopulation, `count=${longPop.count}`);
 check('длительная симуляция не превышает общий предел популяции', longPop.count <= CONFIG.ecosystem.maxPopulation);
+console.log('input lock:');
+const previousWindow = globalThis.window;
+const inputEvents = new Map();
+globalThis.window = { innerWidth: 800, innerHeight: 600, addEventListener(type, callback) { if (!inputEvents.has(type)) inputEvents.set(type, []); inputEvents.get(type).push(callback); } };
+const testInput = new Input({});
+const dispatchInput = (type, event) => { for (const callback of inputEvents.get(type) || []) callback(event); };
+dispatchInput('keydown', { code: 'KeyW' });
+check('клавиатура задаёт движение до паузы', testInput.keys.has('KeyW'));
+testInput.setEnabled(false);
+check('пауза очищает уже зажатые клавиши', testInput.keys.size === 0);
+dispatchInput('keydown', { code: 'KeyD' });
+check('клавиши не накапливаются во время паузы', testInput.keys.size === 0);
+testInput.setEnabled(true);
+dispatchInput('keydown', { code: 'KeyD' });
+check('после закрытия окна управление снова доступно', testInput.keys.has('KeyD'));
+dispatchInput('blur', {});
+check('потеря фокуса сбрасывает все клавиши', testInput.keys.size === 0);
+if (previousWindow === undefined) delete globalThis.window; else globalThis.window = previousWindow;
+
 console.log(failed === 0 ? '\\nВСЕ ПРОВЕРКИ ПРОЙДЕНЫ' : `\\nПРОВАЛЕНО: ${failed}`);
 process.exit(failed === 0 ? 0 : 1);
