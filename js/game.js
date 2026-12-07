@@ -7,6 +7,7 @@ import { FeedingSystem } from './systems/feeding.js';
 import { EcosystemSystem } from './systems/ecosystem.js';
 import { EvolutionSystem } from './systems/evolution.js';
 import { SurvivalSystem } from './systems/survival.js';
+import { ResearchSystem } from './systems/research.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { Renderer } from './render/renderer.js';
@@ -48,6 +49,8 @@ export class Game {
     this.feeding.onDigested = (reward) => this.evolution.awardFood(reward.energy, reward.mass);
     this.ecosystem = new EcosystemSystem(CONFIG.ecosystem);
     this.survival = new SurvivalSystem(CONFIG.survival);
+    this.research = new ResearchSystem();
+    this.feeding.onConsumed = (speciesId, variantId) => this.research.markConsumed(speciesId, variantId);
 
     this.renderer = new Renderer(canvas);
     this.input = new Input(canvas);
@@ -102,6 +105,7 @@ export class Game {
     // столкновения работают уже с актуальным составом популяции.
     this.ecosystem.update(dt, this.population, this.world);
     this.survival.update(dt, this.player, this.population, this.world, this.feeding);
+    this.research.update(dt, this.player, this.population, this.world);
     if (this.player.dead) return;
     this.collisions.resolve(this.population, this.player, this.world);
     this.feeding.update(dt, this.player, this.population, this.world, intent.capture);
@@ -116,6 +120,7 @@ export class Game {
     this.feeding = new FeedingSystem({ ...CONFIG.feeding });
     this.evolution = new EvolutionSystem(this.player, this.feeding, CONFIG);
     this.feeding.onDigested = (reward) => this.evolution.awardFood(reward.energy, reward.mass);
+    this.feeding.onConsumed = (speciesId, variantId) => this.research.markConsumed(speciesId, variantId);
     this.survival = new SurvivalSystem(CONFIG.survival);
     for (const organism of this.population.entities) {
       if (organism.playerAttached) { organism.playerAttached = false; organism.parasiteClock = 0; }
