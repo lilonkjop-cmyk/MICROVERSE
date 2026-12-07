@@ -39,6 +39,10 @@ export class SurvivalSystem {
     const oxygenTarget = profile.oxygen;
     player.oxygen = this._approach(player.oxygen, oxygenTarget, dt * (oxygenTarget < player.oxygen ? 0.7 : 2.4));
     player.toxin = this._approach(player.toxin, profile.toxin, dt * 0.45);
+    if (player.evolution?.senseOxygen && player.oxygen < this.cfg.oxygenThreshold + 12 && this.noticeTimer <= 0) {
+      this.notice = 'Кислорода становится мало · лучше сменить микрозону';
+      this.noticeTimer = 3.2;
+    }
 
     if (player.energy <= 0.01) {
       this._damage(player, this.cfg.starvationDamage * dt, 'starvation', feeding);
