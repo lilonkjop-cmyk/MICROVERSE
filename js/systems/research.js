@@ -39,19 +39,19 @@ export class ResearchSystem {
 
     population.grid.queryCircle(player.x, player.y, 118, (organism) => {
       if (organism.fade < 0.7) return;
-      this.observe(organism.species.id, organism.variant?.id || null);
+      this.observe(organism.species.id, organism.variant?.id || null, organism.id);
     });
   }
 
-  observe(speciesId, variantId = null) {
+  observe(speciesId, variantId = null, organismId = null) {
     if (!SPECIES_INFO[speciesId]) return false;
     let entry = this.species.get(speciesId);
     if (!entry) {
-      entry = { sightings: 0, studied: false, firstSeen: true };
+      entry = { sightings: 0, studied: false, firstSeen: true, seenIds: new Set() };
       this.species.set(speciesId, entry);
       this._reward(5, 'species');
     }
-    entry.sightings++;
+    if (organismId !== null && !entry.seenIds.has(organismId)) { entry.seenIds.add(organismId); entry.sightings++; }
     if (!entry.studied && entry.sightings >= 3) {
       entry.studied = true;
       this.events.studied++;
@@ -78,14 +78,14 @@ export class ResearchSystem {
 
   observeBaseOnly(speciesId) {
     if (!this.species.has(speciesId) && SPECIES_INFO[speciesId]) {
-      this.species.set(speciesId, { sightings: 1, studied: false, firstSeen: true });
+      this.species.set(speciesId, { sightings: 1, studied: false, firstSeen: true, seenIds: new Set() });
       this._reward(5, 'species');
     }
   }
 
   markConsumed(speciesId, variantId = null) {
     if (!speciesId) return;
-    this.observe(speciesId, variantId);
+    this.observe(speciesId, variantId, null);
     const entry = this.species.get(speciesId);
     if (entry && !entry.studied) {
       entry.studied = true;
