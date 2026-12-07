@@ -70,7 +70,7 @@ export class EvolutionSystem {
 
   requirementsFor(id) {
     const node = EVOLUTION_BRANCHES.flatMap(branch => branch.upgrades).find(item => item.id === id);
-    return node?.requires || [];
+    return { all: node?.requires || [], any: node?.requiresAny || [], choiceGroup: node?.choiceGroup || null };
   }
 
   canPurchase(id) {
