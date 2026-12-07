@@ -8,32 +8,32 @@ export const EVOLUTION_BRANCHES = [
     { id: 'move_speed', name: 'Подвижная мембрана', desc: '+12% к максимальной скорости', cost: 2, effect: 'speed' },
     { id: 'move_accel', name: 'Гибкая мембрана', desc: '+18% к ускорению', cost: 3, requires: ['move_speed'], effect: 'accel' },
     { id: 'move_boost', name: 'Эффективный импульс', desc: 'Сильнее ускоряется и экономнее тратит энергию', cost: 4, requires: ['move_accel'], effect: 'boost' },
-    { id: 'move_cilia', name: 'Пучки ресничек', desc: 'Реснички помогают сохранять скорость в воде', cost: 5, requires: ['move_boost'], effect: 'cilia', morphology: 'cilia' },
-    { id: 'move_flagellum', name: 'Дополнительный жгутик', desc: 'Сильнее разгоняется и быстрее меняет направление', cost: 6, requires: ['move_cilia'], effect: 'flagellum', morphology: 'flagellum' },
-    { id: 'move_lobes', name: 'Двигательные лопасти', desc: 'Боковые лопасти стабилизируют движение крупной клетки', cost: 7, requires: ['move_flagellum'], effect: 'lobes', morphology: 'lobes' },
+    { id: 'move_cilia', name: 'Пучки ресничек', desc: 'Реснички помогают сохранять скорость в воде', cost: 5, requires: ['move_boost'], choiceGroup: 'movement-drive', effect: 'cilia', morphology: 'cilia' },
+    { id: 'move_flagellum', name: 'Дополнительный жгутик', desc: 'Сильнее разгоняется и быстрее меняет направление', cost: 6, requires: ['move_boost'], choiceGroup: 'movement-drive', effect: 'flagellum', morphology: 'flagellum' },
+    { id: 'move_lobes', name: 'Двигательные лопасти', desc: 'Боковые лопасти стабилизируют движение крупной клетки', cost: 7, requiresAny: ['move_cilia', 'move_flagellum'], effect: 'lobes', morphology: 'lobes' },
   ]},
   { id: 'feeding', name: 'Питание', description: 'Захват, переваривание и добыча', upgrades: [
     { id: 'feed_capture', name: 'Быстрый захват', desc: 'На 18% быстрее обволакивает добычу', cost: 2, effect: 'capture' },
     { id: 'feed_digest', name: 'Пищеварительные ферменты', desc: 'На 20% больше энергии от поглощённой пищи', cost: 3, requires: ['feed_capture'], effect: 'digest' },
     { id: 'feed_size', name: 'Широкий пищевой диапазон', desc: 'Можно захватывать более крупную добычу', cost: 4, requires: ['feed_digest'], effect: 'size' },
-    { id: 'feed_filter', name: 'Фильтрующие складки', desc: 'Эффективнее усваивает мелкие органические частицы', cost: 5, requires: ['feed_size'], effect: 'filter', morphology: 'filter' },
+    { id: 'feed_filter', name: 'Фильтрующие складки', desc: 'Эффективнее усваивает мелкие органические частицы', cost: 5, requires: ['feed_size'], choiceGroup: 'feeding-style', effect: 'filter', morphology: 'filter' },
     { id: 'feed_enzyme', name: 'Кислотные вакуоли', desc: 'Поглощённая добыча переваривается быстрее', cost: 6, requires: ['feed_filter'], effect: 'enzyme', morphology: 'acidVacuole' },
-    { id: 'feed_predatory', name: 'Хищный цитостом', desc: 'Расширяет диапазон захвата живой добычи', cost: 7, requires: ['feed_enzyme'], effect: 'predatory', morphology: 'cytostome' },
+    { id: 'feed_predatory', name: 'Хищный цитостом', desc: 'Расширяет диапазон захвата живой добычи', cost: 7, requires: ['feed_size'], choiceGroup: 'feeding-style', effect: 'predatory', morphology: 'cytostome' },
   ]},
   { id: 'defense', name: 'Защита', description: 'Устойчивость к атакам и стрессу', upgrades: [
     { id: 'defense_mass', name: 'Плотная мембрана', desc: 'Клетку труднее сдвинуть столкновением', cost: 2, effect: 'mass' },
     { id: 'defense_energy', name: 'Энергетический резерв', desc: '+25 к максимальному запасу энергии', cost: 3, requires: ['defense_mass'], effect: 'energy' },
     { id: 'defense_metabolism', name: 'Экономный обмен', desc: 'Медленнее расходуется энергия', cost: 4, requires: ['defense_energy'], effect: 'metabolism' },
-    { id: 'defense_armor', name: 'Укреплённая оболочка', desc: 'Снижает урон от атак крупных организмов', cost: 5, requires: ['defense_metabolism'], effect: 'armor', morphology: 'armor' },
-    { id: 'defense_toxin', name: 'Связывающие гранулы', desc: 'Снижает накопление токсинов в неблагоприятных зонах', cost: 6, requires: ['defense_armor'], effect: 'toxin', morphology: 'detox' },
-    { id: 'defense_regen', name: 'Регенеративная вакуоль', desc: 'Здоровье восстанавливается быстрее после повреждений', cost: 7, requires: ['defense_toxin'], effect: 'regen', morphology: 'regenVacuole' },
+    { id: 'defense_armor', name: 'Укреплённая оболочка', desc: 'Снижает урон от атак крупных организмов', cost: 5, requires: ['defense_metabolism'], choiceGroup: 'defense-adaptation', effect: 'armor', morphology: 'armor' },
+    { id: 'defense_toxin', name: 'Связывающие гранулы', desc: 'Снижает накопление токсинов в неблагоприятных зонах', cost: 6, requires: ['defense_metabolism'], choiceGroup: 'defense-adaptation', effect: 'toxin', morphology: 'detox' },
+    { id: 'defense_regen', name: 'Регенеративная вакуоль', desc: 'Здоровье восстанавливается быстрее после повреждений', cost: 7, requiresAny: ['defense_armor', 'defense_toxin'], effect: 'regen', morphology: 'regenVacuole' },
   ]},
   { id: 'perception', name: 'Восприятие', description: 'Чувствительность к среде и соседям', upgrades: [
     { id: 'sense_range', name: 'Чувствительные рецепторы', desc: 'Увеличивает радиус обнаружения сигналов', cost: 2, effect: 'senseRange' },
-    { id: 'sense_food', name: 'Хеморецепция пищи', desc: 'Лучше улавливает химические следы органики', cost: 3, requires: ['sense_range'], effect: 'senseFood', morphology: 'chemoreceptors' },
+    { id: 'sense_food', name: 'Хеморецепция пищи', desc: 'Лучше улавливает химические следы органики', cost: 3, requires: ['sense_range'], choiceGroup: 'sensory-specialization', effect: 'senseFood', morphology: 'chemoreceptors' },
     { id: 'sense_threat', name: 'Распознавание угроз', desc: 'Раньше замечает потенциально опасных соседей', cost: 4, requires: ['sense_food'], effect: 'senseThreat' },
-    { id: 'sense_current', name: 'Механорецепторы', desc: 'Чувствует движение и направление потоков', cost: 5, requires: ['sense_threat'], effect: 'senseCurrent', morphology: 'mechanoreceptors' },
-    { id: 'sense_oxygen', name: 'Кислородные рецепторы', desc: 'Чувствует ухудшение кислородных условий заранее', cost: 6, requires: ['sense_current'], effect: 'senseOxygen' },
+    { id: 'sense_current', name: 'Механорецепторы', desc: 'Чувствует движение и направление потоков', cost: 5, requires: ['sense_range'], choiceGroup: 'sensory-specialization', effect: 'senseCurrent', morphology: 'mechanoreceptors' },
+    { id: 'sense_oxygen', name: 'Кислородные рецепторы', desc: 'Чувствует ухудшение кислородных условий заранее', cost: 6, requiresAny: ['sense_food', 'sense_current'], effect: 'senseOxygen' },
     { id: 'sense_network', name: 'Распределённая чувствительность', desc: 'Несколько сенсорных узлов охватывают тело со всех сторон', cost: 7, requires: ['sense_oxygen'], effect: 'senseNetwork', morphology: 'sensorNodes' },
   ]},
   { id: 'morphology', name: 'Морфология', description: 'Новые клеточные структуры и специализации', upgrades: [
@@ -73,11 +73,25 @@ export class EvolutionSystem {
     return node?.requires || [];
   }
 
+  canPurchase(id) {
+    const node = EVOLUTION_BRANCHES.flatMap(branch => branch.upgrades).find(item => item.id === id);
+    if (!node || this.unlocked.has(id)) return false;
+    const prerequisitesMet = (node.requires || []).every(required => this.has(required)) &&
+      (!(node.requiresAny?.length) || node.requiresAny.some(required => this.has(required)));
+    if (!prerequisitesMet || this.points < node.cost) return false;
+    if (node.choiceGroup && EVOLUTION_BRANCHES.flatMap(branch => branch.upgrades)
+      .some(other => other.choiceGroup === node.choiceGroup && other.id !== id && this.has(other.id))) return false;
+    return true;
+  }
+
   purchase(id) {
     const node = EVOLUTION_BRANCHES.flatMap(branch => branch.upgrades).find(item => item.id === id);
     if (!node) return { ok: false, reason: 'unknown' };
     if (this.unlocked.has(id)) return { ok: false, reason: 'owned' };
-    if (!node.requires.every(required => this.unlocked.has(required))) return { ok: false, reason: 'prerequisite' };
+    if (!(node.requires || []).every(required => this.unlocked.has(required)) ||
+        (node.requiresAny?.length && !node.requiresAny.some(required => this.unlocked.has(required)))) return { ok: false, reason: 'prerequisite' };
+    if (node.choiceGroup && EVOLUTION_BRANCHES.flatMap(branch => branch.upgrades)
+      .some(other => other.choiceGroup === node.choiceGroup && other.id !== id && this.has(other.id))) return { ok: false, reason: 'choice' };
     if (this.points < node.cost) return { ok: false, reason: 'points' };
     this.points -= node.cost;
     this.unlocked.add(id);
