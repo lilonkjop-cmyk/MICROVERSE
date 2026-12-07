@@ -41,10 +41,17 @@ export class SurvivalSystem {
       this._damage(player, this.cfg.toxinDamage * severity * dt, 'toxinDamage', feeding);
     }
 
+    // Контактные проверки используют пространственную сетку: дальние тела не сканируются каждый шаг.
+    // Запас 64 единицы покрывает радиус паразитов/хищников и небольшое смещение после перестройки сетки.
+    const visitNearby = (callback) => {
+      if (population.grid?.queryCircle) population.grid.queryCircle(player.x, player.y, player.radius + 64, callback);
+      else for (const entity of population.entities) callback(entity);
+    };
+
     // Контакт с паразитом вызывает заражение; после прикрепления он следует за игроком.
-    for (const organism of population.entities) {
-      if (organism.species.role !== 'parasite') continue;
-      if (organism.attachedHost && organism.attachedHost !== player) continue;
+    visitNearby((organism) => {
+      if (organism.species.role !== 'parasite') return;
+      if (organism.attachedHost && organism.attachedHost !== player) return;
       const dx = player.x - organism.x;
       const dy = player.y - organism.y;
       const reach = player.radius + organism.radius + 4;
@@ -67,19 +74,20 @@ export class SurvivalSystem {
           organism.energy = Math.min(organism.maxEnergy, organism.energy + this.cfg.parasiteDrain * 0.8);
         }
       }
-    }
+    });
 
     // Только виды с реальной диетой могут атаковать игрока; крупная клетка не является лёгкой добычей.
     if (this.attackClock <= 0) {
-      for (const hunter of population.entities) {
-        if (!hunter.species.diet || hunter.radius < player.radius * this.cfg.predatorSizeRatio) continue;
+      let attacked = false;
+      visitNearby((hunter) => {
+        if (attacked || !hunter.species.diet || hunter.radius < player.radius * this.cfg.predatorSizeRatio) return;
         const reach = hunter.radius + player.radius * 0.72;
         const dx = hunter.x - player.x, dy = hunter.y - player.y;
         if (dx * dx + dy * dy > reach * reach) continue;
         this._damage(player, this.cfg.predatorDamage, 'predatorHits', feeding);
         this.attackClock = this.cfg.attackCooldown;
-        break;
-      }
+        attacked = true;
+      });
     }
     if (player.health <= 0) {
       player.health = 0;
