@@ -11,7 +11,8 @@ import { mulberry32 } from '../core/rng.js';
 export class Organism {
   constructor({ species, x, y, rng }) {
     this.variant = null;
-    if (rng() < 0.018) {
+    const rareRoll = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + species.id.length * 37.719) * 43758.5453) % 1;
+    if (rareRoll < 0.018) {
       const palette = {};
       for (const [key, color] of Object.entries(species.palette)) {
         const shift = key === 'core' ? 18 : 10;
