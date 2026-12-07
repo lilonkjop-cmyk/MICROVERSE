@@ -160,12 +160,19 @@ export class Game {
       if (organism.playerAttached) { organism.playerAttached = false; organism.parasiteClock = 0; }
     }
     this.hud.evolutionSignature = null;
+    this.savedState = this.saveManager.load();
     SaveManager.apply(this, this.savedState);
+    this.started = true;
     this.persist();
     this.hud.hideGameOver();
   }
 
-  persist() {\n    const ok = this.saveManager?.save(this, this.settings) ?? false;\n    const status = document.getElementById('save-status');\n    if (status) status.textContent = ok ? 'Прогресс сохранён в этом браузере.' : (this.saveManager?.lastError || 'Сохранение недоступно.');\n    return ok;\n  }
+  persist() {
+    const ok = this.saveManager?.save(this, this.settings) ?? false;
+    const status = document.getElementById('save-status');
+    if (status) status.textContent = ok ? 'Прогресс сохранён в этом браузере.' : (this.saveManager?.lastError || 'Сохранение недоступно.');
+    return ok;
+  }
 
   render(alpha, now, fps) {
     const t0 = performance.now();
