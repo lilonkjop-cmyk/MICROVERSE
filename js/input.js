@@ -12,6 +12,7 @@ export class Input {
     this.canvas = canvas;
     this.keys = new Set();
     this.pressHandlers = new Map();
+    this.enabled = true;
 
     this.pointer = { x: 0, y: 0, moved: false, down: false, type: 'mouse' };
     this.mode = 'mouse';
@@ -52,6 +53,25 @@ export class Input {
     this.capture.y = h - this.boost.r * 2 - this.capture.r - 58;
   }
 
+  setEnabled(enabled) {
+    this.enabled = !!enabled;
+    if (!this.enabled) this.clear();
+  }
+
+  clear() {
+    this.keys.clear();
+    this.pointer.down = false;
+    this.stick.active = false;
+    this.stick.id = -1;
+    this.stick.dx = 0;
+    this.stick.dy = 0;
+    this.stick.mag = 0;
+    this.boost.held = false;
+    this.boost.id = -1;
+    this.capture.held = false;
+    this.capture.id = -1;
+  }
+
   onPress(code, fn) {
     if (!this.pressHandlers.has(code)) this.pressHandlers.set(code, []);
     this.pressHandlers.get(code).push(fn);
@@ -59,6 +79,7 @@ export class Input {
 
   _bind() {
     window.addEventListener('keydown', (e) => {
+      if (!this.enabled) return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         e.preventDefault();
       }
@@ -73,16 +94,11 @@ export class Input {
       this.keys.delete(e.code);
     });
 
-    window.addEventListener('blur', () => {
-      this.keys.clear();
-      this.pointer.down = false;
-      this.stick.active = false;
-      this.boost.held = false;
-      this.capture.held = false;
-    });
+    window.addEventListener('blur', () => this.clear());
 
     // pointer-события объединяют мышь, перо и палец.
     window.addEventListener('pointerdown', (e) => {
+      if (!this.enabled) return;
       if (e.pointerType === 'touch') {
         this.mode = 'touch';
         this._touchDown(e);
@@ -95,6 +111,7 @@ export class Input {
     });
 
     window.addEventListener('pointermove', (e) => {
+      if (!this.enabled) return;
       if (e.pointerType === 'touch') {
         this.mode = 'touch';
         this._touchMove(e);
