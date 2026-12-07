@@ -505,6 +505,7 @@ for (let i = 0; i < 100; i++) feederSystem.update(STEP, feeder, feedPop, feedWor
 check('питание сообщает системе исследований о поглощённом виде', consumedSpecies === 'cocci');
 check('после переваривания возвращается энергия', feeder.energy > energyBefore);
 check('после переваривания увеличивается масса', feeder.mass > massBefore);
+check('сообщение о переваривании исчезает после завершения процесса', feederSystem.message === '');
 check('пищеварительная вакуоль получает содержимое', Math.min(...feeder.vacuoles.map((v) => v.filled)) > vacuoleBefore);
 const tooLarge = { species: SPECIES_BY_ID.get('colonialCocci'), x: 2530, y: 2500, radius: 30, fade: 1, id: 9002 };
 const largePop = { entities: [tooLarge], grid: new SpatialGrid(CONFIG.population.gridCell) };
@@ -554,6 +555,16 @@ forcedSystem.selectTargetAt(forcedPrey.x, forcedPrey.y, forcedPlayer, forcedPop,
 for (let i = 0; i < 18; i++) forcedSystem.update(STEP, forcedPlayer, forcedPop, feedWorld, true);
 check('прерывание извне отменяет незавершённый захват', forcedSystem.interrupt(forcedPlayer) && forcedSystem.progress === 0 && forcedPop.entities.length === 1);
 check('после внешнего прерывания отростки захвата скрыты', forcedPlayer.capture.active === false);
+const rangePrey = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 2535, y: 2500, rng });
+rangePrey.fade = 1;
+const rangePop = { entities: [rangePrey], grid: new SpatialGrid(CONFIG.population.gridCell) };
+rangePop.grid.rebuild(rangePop.entities);
+const rangePlayer = new Player({ x: 2500, y: 2500, radius: CONFIG.player.startRadius });
+const rangeSystem = new FeedingSystem(CONFIG.feeding);
+rangeSystem.selectTargetAt(rangePrey.x, rangePrey.y, rangePlayer, rangePop, feedWorld);
+rangePlayer.x += 500;
+rangeSystem.update(STEP, rangePlayer, rangePop, feedWorld, true);
+check('при потере дистанции игрок получает подсказку приблизиться к выбранной цели', rangeSystem.message.includes('Подплыви ближе'));
 
 
 
