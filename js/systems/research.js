@@ -36,9 +36,11 @@ export class ResearchSystem {
 
     const zone = world.zoneAt(player.x, player.y);
     const zoneId = zone?.type?.id || 'open';
-    if (zoneId === 'open' || zone?.influence >= 0.07) this.discoverZone(zoneId);
+    const zoneThreshold = player.evolution?.senseCurrent ? 0.035 : 0.07;
+    if (zoneId === 'open' || zone?.influence >= zoneThreshold) this.discoverZone(zoneId);
 
-    population.grid.queryCircle(player.x, player.y, 118, (organism) => {
+    const sensoryRange = 118 * (player.evolution?.senseRange || 1) * (player.evolution?.senseFood ? 1.18 : 1);
+    population.grid.queryCircle(player.x, player.y, sensoryRange, (organism) => {
       if (organism.fade < 0.7) return;
       this.observe(organism.species.id, organism.variant?.id || null, organism.id);
     });
