@@ -302,7 +302,9 @@ check('после смерти остаётся органический ост�
 const corpsePlayer = new Player({ x: 4000, y: 4000, radius: CONFIG.player.startRadius });
 const corpseFeeder = new FeedingSystem(CONFIG.feeding);
 const corpsePop = { entities: [], grid: new SpatialGrid(CONFIG.population.gridCell) };
-check('игрок выбирает органический остаток точным нажатием', corpseFeeder.selectTargetAt(ecoWorld.debris.find(d => d.remains).x, ecoWorld.debris.find(d => d.remains).y, corpsePlayer, corpsePop, ecoWorld));
+const corpseRemains = ecoWorld.debris.find(d => d.remains);
+corpseRemains.fade = 1;
+check('игрок выбирает органический остаток точным нажатием', corpseFeeder.selectTargetAt(corpseRemains.x, corpseRemains.y, corpsePlayer, corpsePop, ecoWorld));
 for (let i = 0; i < 120; i++) corpseFeeder.update(STEP, corpsePlayer, corpsePop, ecoWorld, true);
 check('игрок может поглотить остаток погибшей бактерии', !ecoWorld.debris.some((d) => d.remains === true));
 
