@@ -285,7 +285,6 @@ export class CellRenderer {
     ctx.lineWidth = Math.max(1.5, R * 0.072);
     ctx.strokeStyle = 'rgba(198,255,228,0.62)';
     ctx.stroke();
-    const morph = player.morphology || new Set();
     if (morph.has('multiMembrane') || morph.has('armor')) {
       traceClosedSpline(ctx, pts);
       ctx.lineWidth = Math.max(1, R * 0.035);
