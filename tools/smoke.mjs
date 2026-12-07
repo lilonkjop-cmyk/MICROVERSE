@@ -605,12 +605,12 @@ check('питание меняет скорость захвата, перева
   feedConfig.cfg.captureTime < CONFIG.feeding.captureTime &&
   feedConfig.digestDuration < CONFIG.feeding.digestDuration &&
   feedConfig.cfg.energyMultiplier > 1 && feedConfig.cfg.maxPreyRatio === 0.9);
-const predatorPlayer = new Player({ x: 0, y: 0 });
-const predatorEvolution = new EvolutionSystem(predatorPlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
+const predatoryEvoPlayer = new Player({ x: 0, y: 0 });
+const predatorEvolution = new EvolutionSystem(predatoryEvoPlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
 predatorEvolution.points = 100;
 for (const id of ['feed_capture', 'feed_digest', 'feed_size']) predatorEvolution.purchase(id);
 check('альтернативная хищная специализация доступна без фильтрующей линии',
-  predatorEvolution.purchase('feed_predatory').ok && predatorPlayer.evolution.preyRatio > 1);
+  predatorEvolution.purchase('feed_predatory').ok && predatoryEvoPlayer.evolution.preyRatio > 1);
 const defensePlayer = new Player({ x: 0, y: 0 });
 const defenseEvolution = new EvolutionSystem(defensePlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
 defenseEvolution.points = 100;
