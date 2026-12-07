@@ -52,11 +52,30 @@ export class Hud {
         this._syncPause();
       }
     });
+    this.activeEvolutionBranch = EVOLUTION_BRANCHES[0].id;
+    this.selectedEvolutionNode = EVOLUTION_BRANCHES[0].upgrades[0].id;
     this.evolutionContent.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-upgrade]');
-      if (!button || !this.game) return;
-      const result = this.game.evolution.purchase(button.dataset.upgrade);
+      const branchButton = event.target.closest('[data-branch]');
+      if (branchButton) {
+        this.activeEvolutionBranch = branchButton.dataset.branch;
+        const branch = EVOLUTION_BRANCHES.find(item => item.id === this.activeEvolutionBranch);
+        if (branch && !branch.upgrades.some(node => node.id === this.selectedEvolutionNode)) this.selectedEvolutionNode = branch.upgrades[0].id;
+        this.evolutionSignature = '';
+        this._renderEvolution();
+        return;
+      }
+      const nodeButton = event.target.closest('[data-select-upgrade]');
+      if (nodeButton) {
+        this.selectedEvolutionNode = nodeButton.dataset.selectUpgrade;
+        this.evolutionSignature = '';
+        this._renderEvolution();
+        return;
+      }
+      const purchaseButton = event.target.closest('[data-upgrade]');
+      if (!purchaseButton || !this.game) return;
+      const result = this.game.evolution.purchase(purchaseButton.dataset.upgrade);
       if (result.ok) this.onUpgrade?.();
+      this.evolutionSignature = '';
       this._renderEvolution();
     });
     this.acc = 0;
@@ -128,36 +147,65 @@ export class Hud {
   _renderEvolution() {
     const evolution = this.game?.evolution;
     if (!evolution) return;
-    const nodes = EVOLUTION_BRANCHES.flatMap(branch => branch.upgrades);
+    const branch = EVOLUTION_BRANCHES.find(item => item.id === this.activeEvolutionBranch) || EVOLUTION_BRANCHES[0];
+    const nodes = branch.upgrades;
+    const allNodes = EVOLUTION_BRANCHES.flatMap(item => item.upgrades);
     const ownedCount = evolution.unlocked.size;
-    const totalCost = nodes.reduce((sum, node) => sum + node.cost, 0);
-    const signature = `${evolution.points}:${[...evolution.unlocked].sort().join(',')}`;
+    const signature = `${evolution.points}:${[...evolution.unlocked].sort().join(',')}:${branch.id}:${this.selectedEvolutionNode}`;
     if (signature === this.evolutionSignature) return;
     this.evolutionSignature = signature;
     this.evolutionPoints.textContent = evolution.points;
-    const branchesHtml = EVOLUTION_BRANCHES.map((branch) => {
-      const cards = branch.upgrades.map((upgrade) => {
-        const owned = evolution.has(upgrade.id);
-        const requirements = evolution.requirementsFor(upgrade.id);
-        const required = requirements.all;
-        const anyReady = !requirements.any.length || requirements.any.some(id => evolution.has(id));
-        const ready = required.every(id => evolution.has(id)) && anyReady;
-        const enabled = !owned && evolution.canPurchase(upgrade.id);
-        const waitingFor = [...required.filter(id => !evolution.has(id)),
-          ...(anyReady ? [] : requirements.any)].map(id => nodes.find(node => node.id === id)?.name || id);
-        const choiceTaken = requirements.choiceGroup && nodes.some(node => node.choiceGroup === requirements.choiceGroup && node.id !== upgrade.id && evolution.has(node.id));
-        const label = owned ? 'Открыто' : choiceTaken ? 'Выбрана другая линия' : !ready ? 'Нужен узел выше' : evolution.points < upgrade.cost ? `Нужно ${upgrade.cost} очк.` : `Открыть · ${upgrade.cost} очк.`;
-        const prereq = required.length || requirements.any.length
-          ? `<small class="upgrade-requires">${owned ? 'Зависимости выполнены' : choiceTaken ? 'Эта специализация несовместима с уже выбранной' : ready ? 'Условия открытия выполнены' : 'Сначала: ' + waitingFor.join(' или ')}</small>`
-          : '<small class="upgrade-requires">Стартовая мутация ветви</small>';
-        return `<article class="upgrade ${owned ? 'owned' : ''} ${ready && !owned ? 'available' : ''}">
-          <div class="upgrade-info"><b>${upgrade.name}</b><p>${upgrade.desc}</p>${prereq}</div>
-          <button type="button" data-upgrade="${upgrade.id}" ${enabled ? '' : 'disabled'}>${label}</button>
-        </article>`;
-      }).join('');
-      return `<section class="evolution-branch"><h3>${branch.name}</h3><p class="evolution-branch-desc">${branch.description}</p>${cards}</section>`;
+    if (!nodes.some(node => node.id === this.selectedEvolutionNode)) this.selectedEvolutionNode = nodes[0].id;
+    const selected = nodes.find(node => node.id === this.selectedEvolutionNode) || nodes[0];
+    const coords = {
+      movement: [[300,58],[300,160],[300,262],[155,364],[445,364],[300,466]],
+      feeding: [[300,58],[300,160],[300,262],[155,364],[155,466],[445,364]],
+      defense: [[300,58],[300,160],[300,262],[155,364],[445,364],[300,466]],
+      perception: [[300,58],[155,262],[445,262],[155,160],[445,364],[300,466]],
+      morphology: [[300,58],[300,160],[300,262],[300,364],[300,466],[300,568]],
+    }[branch.id] || nodes.map((_, i) => [300, 58 + i * 102]);
+    const positions = new Map(nodes.map((node, i) => [node.id, coords[i] || [300, 58 + i * 102]]));
+    const edges = [];
+    nodes.forEach(node => {
+      const requirements = [...(node.requires || []), ...(node.requiresAny || [])];
+      requirements.forEach(id => {
+        if (positions.has(id)) {
+          const a = positions.get(id), b = positions.get(node.id);
+          edges.push(`<path class="evo-link ${evolution.has(id) && evolution.has(node.id) ? 'is-owned' : ''}" d="M ${a[0]} ${a[1]} Q ${(a[0]+b[0])/2} ${(a[1]+b[1])/2-10} ${b[0]} ${b[1]}"/>`);
+        }
+      });
+    });
+    const paths = edges.join('');
+    const nodeHtml = nodes.map((node, i) => {
+      const [x,y] = positions.get(node.id);
+      const owned = evolution.has(node.id);
+      const available = evolution.canPurchase(node.id);
+      const isSelected = selected.id === node.id;
+      const state = owned ? 'owned' : available ? 'available' : 'locked';
+      const glyph = ({movement:'≈',feeding:'◉',defense:'⬡',perception:'⌁',morphology:'✣'})[branch.id] || '◌';
+      return `<button type="button" class="evo-node ${state} ${isSelected ? 'selected' : ''}" data-select-upgrade="${node.id}" style="--node-x:${x/6}%;--node-y:${y}px" aria-label="${node.name}">
+        <span class="evo-cell"><i>${glyph}</i><b>${owned ? '✓' : node.cost}</b></span><span class="evo-node-label">${node.name}</span>
+      </button>`;
     }).join('');
-    this.evolutionContent.innerHTML = `<div class="evolution-progress"><b>${ownedCount} / ${nodes.length}</b><span>мутаций открыто · ${evolution.points} очков осталось</span><div class="evolution-progress-track"><i style="width:${ownedCount / nodes.length * 100}%"></i></div></div>${branchesHtml}`;
+    const requirements = evolution.requirementsFor(selected.id);
+    const waitingFor = [...requirements.all.filter(id => !evolution.has(id)), ...(requirements.any.length && !requirements.any.some(id => evolution.has(id)) ? requirements.any : [])]
+      .map(id => allNodes.find(node => node.id === id)?.name || id);
+    const choiceTaken = requirements.choiceGroup && allNodes.some(node => node.choiceGroup === requirements.choiceGroup && node.id !== selected.id && evolution.has(node.id));
+    const available = evolution.canPurchase(selected.id);
+    const owned = evolution.has(selected.id);
+    const status = owned ? 'МУТАЦИЯ ЗАКРЕПЛЕНА' : choiceTaken ? 'АЛЬТЕРНАТИВНАЯ ВЕТВЬ ЗАКРЫТА' : available ? 'ГОТОВА К АДАПТАЦИИ' : waitingFor.length ? `ТРЕБУЕТСЯ: ${waitingFor.join(' / ')}` : `НУЖНО ОЧКОВ: ${selected.cost}`;
+    const progress = Math.round(ownedCount / allNodes.length * 100);
+    this.evolutionContent.innerHTML = `
+      <div class="evo-topline"><div><span class="evo-kicker">БИОЛОГИЧЕСКАЯ АДАПТАЦИЯ</span><h2>Карта эволюции</h2><p>Выбирай направление, закрепляй мутации и меняй строение клетки</p></div><div class="evo-total"><b>${evolution.points}</b><span>очков<br>эволюции</span></div></div>
+      <div class="evo-progress"><div><b>${ownedCount} / ${allNodes.length}</b><span>мутаций открыто</span></div><div class="evo-progress-track"><i style="width:${progress}%"></i></div></div>
+      <nav class="evo-branches" aria-label="Ветви эволюции">${EVOLUTION_BRANCHES.map(item => `<button type="button" data-branch="${item.id}" class="${item.id === branch.id ? 'active' : ''}"><span>${({movement:'↝',feeding:'◉',defense:'⬡',perception:'⌁',morphology:'✣'})[item.id]}</span>${item.name}<small>${item.upgrades.filter(node => evolution.has(node.id)).length}/6</small></button>`).join('')}</nav>
+      <div class="evo-workspace">
+        <section class="evo-map-panel"><div class="evo-map-heading"><div><b>${branch.name}</b><small>${branch.description}</small></div><span>КАРТА МУТАЦИЙ</span></div>
+          <div class="evo-map-scroll"><div class="evo-map" style="height:${Math.max(540, Math.max(...coords.map(point => point[1])) + 100)}px"><svg class="evo-connections" viewBox="0 0 600 ${Math.max(540, Math.max(...coords.map(point => point[1])) + 100)}" preserveAspectRatio="none">${paths}</svg>${nodeHtml}</div></div>
+          <div class="evo-legend"><span><i class="legend-owned"></i>закреплено</span><span><i class="legend-ready"></i>доступно</span><span><i class="legend-locked"></i>не открыто</span></div>
+        </section>
+        <aside class="evo-detail"><span class="evo-kicker">ВЫБРАННАЯ МУТАЦИЯ</span><div class="evo-detail-cell"><span>${({movement:'≈',feeding:'◉',defense:'⬡',perception:'⌁',morphology:'✣'})[branch.id]}</span></div><h3>${selected.name}</h3><p>${selected.desc}</p><div class="evo-detail-status">${status}</div><div class="evo-detail-cost"><span>Стоимость открытия</span><b>${selected.cost} <small>ОЧК.</small></b></div><button type="button" class="evo-purchase" data-upgrade="${selected.id}" ${available ? '' : 'disabled'}>${owned ? 'МУТАЦИЯ УЖЕ ЗАКРЕПЛЕНА' : 'ЗАКРЕПИТЬ МУТАЦИЮ'}</button><small class="evo-detail-note">${selected.morphology ? 'Изменит видимую структуру клеточного тела.' : 'Изменит физиологию и поведение организма.'}</small></aside>
+      </div>`;
   }
   setDebug(on) {
     this.debug = on;
