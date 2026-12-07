@@ -15,6 +15,7 @@ export class Input {
 
     this.pointer = { x: 0, y: 0, moved: false, down: false, type: 'mouse' };
     this.mode = 'mouse';
+    this.onTargetSelect = null;
 
     // Тач-джойстик (левая половина экрана).
     this.stick = {
@@ -89,6 +90,7 @@ export class Input {
         this.mode = 'mouse';
         this.pointer.down = true;
         this._movePointer(e);
+        if (e.target === this.canvas) this.onTargetSelect?.({ x: e.clientX, y: e.clientY, type: 'mouse' });
       }
     });
 
@@ -131,6 +133,7 @@ export class Input {
     p.y = e.clientY;
     p.moved = true;
 
+    if (e.target !== this.canvas) return;
     if (!this.stick.active && e.clientX < this.w * 0.55 && e.clientY > this.h * 0.2) {
       this.stick.active = true;
       this.stick.id = e.pointerId;
@@ -151,7 +154,10 @@ export class Input {
       this.boost.held = true;
       this.boost.id = e.pointerId;
       this.boost.pulse = 1;
+      return;
     }
+
+    this.onTargetSelect?.({ x: e.clientX, y: e.clientY, type: 'touch' });
   }
 
   _touchMove(e) {
