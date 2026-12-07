@@ -144,12 +144,6 @@ export class Input {
       return;
     }
 
-    if (Math.hypot(e.clientX - this.capture.x, e.clientY - this.capture.y) <= this.capture.r * 1.35) {
-      this.capture.held = true;
-      this.capture.id = e.pointerId;
-      return;
-    }
-
     if (this._inBoostButton(e.clientX, e.clientY)) {
       this.boost.held = true;
       this.boost.id = e.pointerId;
