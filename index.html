@@ -29,6 +29,15 @@
       </div>
 
 
+      <button id="settings-open" type="button" aria-label="Настройки">НАСТРОЙКИ</button>
+      <section id="settings-panel" hidden aria-label="Настройки игры">
+        <div class="evolution-head"><div><strong>Параметры среды</strong><small>Звук и комфорт отображения</small></div><button id="settings-close" type="button" aria-label="Закрыть">×</button></div>
+        <label class="setting-row"><span><b>Звуковая среда</b><small>Атмосфера и игровые сигналы</small></span><input id="sound-enabled" type="checkbox" checked /></label>
+        <label class="setting-row"><span><b>Громкость</b><small>Общая интенсивность звука</small></span><input id="sound-volume" type="range" min="0" max="1" step="0.05" value="0.35" /></label>
+        <label class="setting-row"><span><b>Сниженная анимация</b><small>Меньше декоративного движения интерфейса</small></span><input id="reduced-motion" type="checkbox" /></label>
+        <button id="save-reset" class="danger-action" type="button">СБРОСИТЬ СОХРАНЕНИЕ</button>
+        <p id="save-status" class="save-status" aria-live="polite">Прогресс сохраняется в этом браузере.</p>
+      </section>
       <button id="journal-open" type="button" aria-label="Открыть биологический журнал">ЖУРНАЛ <span id="research-points">0</span></button>
       <section id="journal-panel" hidden aria-label="Биологический журнал">
         <div class="evolution-head"><div><strong>Биологический журнал</strong><small id="journal-progress">Наблюдай за обитателями микромира</small></div><button id="journal-close" type="button">×</button></div>
@@ -42,6 +51,7 @@
       <pre id="debug"></pre>
     </div>
 
+    <section id="main-menu" aria-label="Главное меню"><div class="menu-orbit"></div><div class="menu-content"><span class="menu-kicker">A MICROSCOPIC SURVIVAL EXPERIENCE</span><h1>MICRO<span>VERSE</span></h1><p>Жизнь начинается с одной клетки.</p><button id="start-button" type="button">ВОЙТИ В МИКРОМИР <span>↗</span></button><small id="menu-save-note">Исследуй. Адаптируйся. Выживай.</small></div></section>
     <section id="game-over" hidden aria-live="assertive"><div><strong>КЛЕТКА ПОГИБЛА</strong><p>Организм не смог пережить условия среды.</p><p id="death-summary"></p><button id="restart-button" type="button">НАЧАТЬ ЗАНОВО</button></div></section>
     <div id="fatal" hidden></div>
 
