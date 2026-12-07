@@ -48,11 +48,11 @@ export class Game {
     this.organismAI = new OrganismAI(CONFIG.ai);
     this.feeding = new FeedingSystem({ ...CONFIG.feeding });
     this.evolution = new EvolutionSystem(this.player, this.feeding, CONFIG);
-    this.feeding.onDigested = (reward) => this.evolution.awardFood(reward.energy, reward.mass);
+    this.feeding.onDigested = (reward) => { this.evolution.awardFood(reward.energy, reward.mass); this.persist(); };
     this.ecosystem = new EcosystemSystem(CONFIG.ecosystem);
     this.survival = new SurvivalSystem(CONFIG.survival);
     this.research = new ResearchSystem();
-    this.feeding.onConsumed = (speciesId, variantId) => this.research.markConsumed(speciesId, variantId);
+    this.feeding.onConsumed = (speciesId, variantId) => { this.audio?.cue('consume'); this.research.markConsumed(speciesId, variantId); };
 
     this.saveManager = new SaveManager();
     this.savedState = this.saveManager.load();
@@ -63,9 +63,9 @@ export class Game {
     this.hud = new Hud();
     this.hud.applySettings(this.settings);
     SaveManager.apply(this, this.savedState);
-    this.research.onChange = () => this.persist();
+    this.research.onChange = () => { this.audio.cue('discover'); this.persist(); };
     this.hud.onSettingsChange = (settings) => { this.settings = settings; this.audio.setEnabled(settings.soundEnabled); this.audio.setVolume(settings.volume); this.persist(); };
-    this.hud.onStart = async () => { await this.audio.unlock(); this.hud.hideMainMenu(); };
+    this.started = false;\n    this.hud.onStart = async () => { await this.audio.unlock(); this.started = true; this.hud.hideMainMenu(); };
     this.hud.onResetSave = () => { this.saveManager.reset(); location.reload(); };
     this.hud.onUpgrade = () => { this.audio.cue('evolve'); this.persist(); };
     this.hud.onStart?.();
@@ -153,8 +153,8 @@ export class Game {
     this.camera.snapTo(spawn.x, spawn.y);
     this.feeding = new FeedingSystem({ ...CONFIG.feeding });
     this.evolution = new EvolutionSystem(this.player, this.feeding, CONFIG);
-    this.feeding.onDigested = (reward) => this.evolution.awardFood(reward.energy, reward.mass);
-    this.feeding.onConsumed = (speciesId, variantId) => this.research.markConsumed(speciesId, variantId);
+    this.feeding.onDigested = (reward) => { this.evolution.awardFood(reward.energy, reward.mass); this.persist(); };
+    this.feeding.onConsumed = (speciesId, variantId) => { this.audio?.cue('consume'); this.research.markConsumed(speciesId, variantId); };
     this.survival = new SurvivalSystem(CONFIG.survival);
     for (const organism of this.population.entities) {
       if (organism.playerAttached) { organism.playerAttached = false; organism.parasiteClock = 0; }
@@ -165,7 +165,7 @@ export class Game {
     this.hud.hideGameOver();
   }
 
-  persist() { return this.saveManager?.save(this, this.settings) ?? false; }
+  persist() {\n    const ok = this.saveManager?.save(this, this.settings) ?? false;\n    const status = document.getElementById('save-status');\n    if (status) status.textContent = ok ? 'Прогресс сохранён в этом браузере.' : (this.saveManager?.lastError || 'Сохранение недоступно.');\n    return ok;\n  }
 
   render(alpha, now, fps) {
     const t0 = performance.now();
