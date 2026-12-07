@@ -76,7 +76,7 @@ export class Game {
     this.hud.onStart = async () => { await this.audio.unlock(); this.started = true; this.hud.hideMainMenu(); };
     this.hud.onResetSave = () => { this.saveManager.reset(); location.reload(); };
     this.hud.onUpgrade = () => { this.audio.cue('evolve'); this.persist(); };
-    this.hud.onStart?.();
+    this.hud.onPauseChange = () => {};
 
     this.time = 0;
     this.debug = false;
@@ -86,6 +86,11 @@ export class Game {
     window.addEventListener('resize', () => this.resize());
 
     this.input.onPress('KeyU', () => this.hud.toggleEvolution());
+    this.input.onTargetSelect = (point) => {
+      if (!this.started || this.hud.isPaused || this.player.dead) return;
+      const worldPoint = this.camera.screenToWorld(point.x, point.y);
+      this.feeding.selectTargetAt(worldPoint.x, worldPoint.y, this.player, this.population, this.world);
+    };
     this.hud.onRestart = () => this.restart();
     this.input.onPress('F1', () => {
       this.debug = !this.debug;
@@ -108,7 +113,7 @@ export class Game {
   }
 
   step(dt) {
-    if (this.player.dead) return;
+    if (!this.started || this.hud.isPaused || this.player.dead) return;
     this.time += dt;
     const p = this.player;
 
@@ -130,7 +135,7 @@ export class Game {
     this.research.update(dt, this.player, this.population, this.world);
     if (this.player.dead) { this._recordDeath(); return; }
     this.collisions.resolve(this.population, this.player, this.world);
-    this.feeding.update(dt, this.player, this.population, this.world, intent.capture);
+    this.feeding.update(dt, this.player, this.population, this.world, !!this.feeding.target);
     this.camera.update(dt, p);
     this.input.tick(dt);
   }
