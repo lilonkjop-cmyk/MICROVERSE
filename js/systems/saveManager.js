@@ -3,7 +3,7 @@ import { EVOLUTION_UPGRADE_IDS } from './evolution.js';
 const STORAGE_KEY = 'microverse.save';
 const VERSION = 2;
 const UPGRADE_IDS = new Set(EVOLUTION_UPGRADE_IDS);
-const SPECIES_IDS = new Set(['cocci','bacilli','spirilla','colonialCocci','filamentous','cyanobacteria','predatorySpirilla','predatoryCoccus','aggressiveBacillus','parasiticBacillus','predatoryCiliate','vorticella']);
+const SPECIES_IDS = new Set(['cocci','bacilli','spirilla','colonialCocci','filamentous','cyanobacteria','predatorySpirilla','predatoryCoccus','aggressiveBacillus','parasiticBacillus','predatoryCiliate','amoebaGrazer','vorticella']);
 const ZONE_IDS = new Set(['open','organic','colony','biofilm','mineral','deep']);
 
 function safeNumber(value, fallback = 0, max = 1e9) {
