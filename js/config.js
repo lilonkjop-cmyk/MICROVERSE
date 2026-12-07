@@ -95,10 +95,10 @@ export const CONFIG = {
 
   survival: {
     starvationDamage: 2.2,
-    oxygenThreshold: 28,
-    oxygenDamage: 5.5,
-    toxinThreshold: 42,
-    toxinDamage: 2.8,
+    oxygenThreshold: 56,
+    oxygenDamage: 7,
+    toxinThreshold: 5,
+    toxinDamage: 10,
     parasiteDamage: 4,
     parasiteDrain: 2.2,
     predatorSizeRatio: 1.12,
