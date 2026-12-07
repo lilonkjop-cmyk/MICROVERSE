@@ -17,7 +17,7 @@ export const EVOLUTION_BRANCHES = [
     { id: 'feed_digest', name: 'Пищеварительные ферменты', desc: 'На 20% больше энергии от поглощённой пищи', cost: 3, requires: ['feed_capture'], effect: 'digest' },
     { id: 'feed_size', name: 'Широкий пищевой диапазон', desc: 'Можно захватывать более крупную добычу', cost: 4, requires: ['feed_digest'], effect: 'size' },
     { id: 'feed_filter', name: 'Фильтрующие складки', desc: 'Эффективнее усваивает мелкие органические частицы', cost: 5, requires: ['feed_size'], choiceGroup: 'feeding-style', effect: 'filter', morphology: 'filter' },
-    { id: 'feed_enzyme', name: 'Кислотные вакуоли', desc: 'Поглощённая добыча переваривается быстрее', cost: 6, requires: ['feed_filter'], effect: 'enzyme', morphology: 'acidVacuole' },
+    { id: 'feed_enzyme', name: 'Кислотные вакуоли', desc: 'Поглощённая добыча переваривается быстрее', cost: 6, requiresAny: ['feed_filter', 'feed_predatory'], effect: 'enzyme', morphology: 'acidVacuole' },
     { id: 'feed_predatory', name: 'Хищный цитостом', desc: 'Расширяет диапазон захвата живой добычи', cost: 7, requires: ['feed_size'], choiceGroup: 'feeding-style', effect: 'predatory', morphology: 'cytostome' },
   ]},
   { id: 'defense', name: 'Защита', description: 'Устойчивость к атакам и стрессу', upgrades: [
@@ -31,7 +31,7 @@ export const EVOLUTION_BRANCHES = [
   { id: 'perception', name: 'Восприятие', description: 'Чувствительность к среде и соседям', upgrades: [
     { id: 'sense_range', name: 'Чувствительные рецепторы', desc: 'Увеличивает радиус обнаружения сигналов', cost: 2, effect: 'senseRange' },
     { id: 'sense_food', name: 'Хеморецепция пищи', desc: 'Лучше улавливает химические следы органики', cost: 3, requires: ['sense_range'], choiceGroup: 'sensory-specialization', effect: 'senseFood', morphology: 'chemoreceptors' },
-    { id: 'sense_threat', name: 'Распознавание угроз', desc: 'Раньше замечает потенциально опасных соседей', cost: 4, requires: ['sense_food'], effect: 'senseThreat' },
+    { id: 'sense_threat', name: 'Распознавание угроз', desc: 'Раньше замечает потенциально опасных соседей', cost: 4, requires: ['sense_range'], effect: 'senseThreat' },
     { id: 'sense_current', name: 'Механорецепторы', desc: 'Чувствует движение и направление потоков', cost: 5, requires: ['sense_range'], choiceGroup: 'sensory-specialization', effect: 'senseCurrent', morphology: 'mechanoreceptors' },
     { id: 'sense_oxygen', name: 'Кислородные рецепторы', desc: 'Чувствует ухудшение кислородных условий заранее', cost: 6, requiresAny: ['sense_food', 'sense_current'], effect: 'senseOxygen' },
     { id: 'sense_network', name: 'Распределённая чувствительность', desc: 'Несколько сенсорных узлов охватывают тело со всех сторон', cost: 7, requires: ['sense_oxygen'], effect: 'senseNetwork', morphology: 'sensorNodes' },
