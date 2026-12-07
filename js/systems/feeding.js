@@ -26,6 +26,14 @@ export class FeedingSystem {
     this.digestDuration = cfg.digestDuration || 1.2;
     this.pendingReward = null;
     this.message = '';
+    this.messageTimer = 0;
+    this.rangeNoticeTarget = null;
+    this.energyNotice = false;
+  }
+
+  _notify(message, duration = 2.8) {
+    this.message = message;
+    this.messageTimer = duration;
   }
 
   /** Выбирает только организм/остаток, по которому пользователь нажал. */
@@ -47,18 +55,18 @@ export class FeedingSystem {
     this.debrisGrid.queryCircle(x, y, 70, item => consider(item, 'debris'));
     if (!picked) {
       this.interrupt(player);
-      this.message = 'Нажми прямо на организм или органический остаток';
+      this._notify('Нажми прямо на организм или органический остаток');
       return false;
     }
     if (picked.radius > player.radius * this.cfg.maxPreyRatio) {
       this.interrupt(player);
-      this.message = 'Эта добыча пока слишком крупная';
+      this._notify('Эта добыча пока слишком крупная');
       return false;
     }
     const reach = this.cfg.reach + player.radius * 0.45;
     if (Math.hypot(picked.ref.x - player.x, picked.ref.y - player.y) > reach) {
       this.interrupt(player);
-      this.message = 'Подплыви ближе, чтобы захватить выбранную цель';
+      this._notify('Подплыви ближе, чтобы захватить выбранную цель');
       return false;
     }
     if (this.target?.ref !== picked.ref) {
@@ -67,7 +75,9 @@ export class FeedingSystem {
       this.progress = 0;
       this.hold = null;
     }
-    this.message = 'Цель выбрана · удерживайся рядом для поглощения';
+    this.rangeNoticeTarget = null;
+    this.energyNotice = false;
+    this._notify('Цель выбрана · удерживайся рядом для поглощения', 2.4);
     return true;
   }
 
@@ -77,12 +87,14 @@ export class FeedingSystem {
     this._release(player);
     this.target = null;
     this.progress = 0;
-    this.message = 'Захват прерван';
+    this._notify('Захват прерван');
     this._clear(player);
     return true;
   }
 
   update(dt, player, population, world, active) {
+    this.messageTimer = Math.max(0, this.messageTimer - dt);
+    if (this.messageTimer === 0) this.message = '';
     this.debrisTimer -= dt;
     if (this.debrisTimer <= 0) {
       this.debrisGrid.rebuild(world.debris);
@@ -98,11 +110,17 @@ export class FeedingSystem {
           if (this.onDigested) this.onDigested(this.pendingReward);
         }
         this.pendingReward = null;
+        this.message = '';
+        this.messageTimer = 0;
         this._clear(player);
       } else return;
     }
 
     if (!active || player.energy <= 0.5) {
+      if (player.energy <= 0.5 && !this.energyNotice) {
+        this._notify('Недостаточно энергии для поглощения');
+        this.energyNotice = true;
+      }
       this._release(player);
       this.progress = Math.max(0, this.progress - dt * 1.4);
       player.capture.progress = this.progress;
@@ -114,7 +132,8 @@ export class FeedingSystem {
       this._release(player);
       this.target = null;
       this.progress = 0;
-      this.message = 'Выбранная цель больше недоступна';
+      this._notify('Выбранная цель больше недоступна');
+      this.rangeNoticeTarget = null;
     }
     if (!this.target) {
       this._clear(player);
@@ -125,6 +144,10 @@ export class FeedingSystem {
     const dy = this.target.ref.y - player.y;
     const distance = Math.hypot(dx, dy);
     if (distance > this.cfg.reach + player.radius * 0.45) {
+      if (this.rangeNoticeTarget !== this.target.ref) {
+        this._notify('Подплыви ближе к выбранной цели');
+        this.rangeNoticeTarget = this.target.ref;
+      }
       this._release(player);
       this.progress = Math.max(0, this.progress - dt * 1.8);
       if (this.progress === 0) {
@@ -136,6 +159,8 @@ export class FeedingSystem {
       return;
     }
 
+    this.rangeNoticeTarget = null;
+    this.energyNotice = false;
     const ratio = this.target.radius / Math.max(1, player.radius);
     const duration = ratio > this.cfg.normalPreyRatio ? this.cfg.largeCaptureTime : this.cfg.captureTime;
     this.progress = clamp(this.progress + dt / duration, 0, 1);
@@ -147,7 +172,7 @@ export class FeedingSystem {
       this.target = null;
       this.progress = 0;
       this.digesting = this.digestDuration;
-      this.message = 'Пища поглощена · переваривание';
+      this._notify('Пища поглощена · переваривание', this.digestDuration + 0.5);
     }
   }
 
