@@ -15,12 +15,25 @@ export class SurvivalSystem {
   constructor(cfg = {}) {
     this.cfg = cfg;
     this.attackClock = 0;
+    this.purgeCooldown = 0;
+    this.damageClock = 999;
+    this.notice = '';
+    this.noticeTimer = 0;
     this.stats = { damage: 0, predatorHits: 0, parasiteHits: 0, starvation: 0, oxygenDamage: 0, toxinDamage: 0 };
   }
 
   update(dt, player, population, world, feeding = null) {
     if (player.dead) return;
     this.attackClock = Math.max(0, this.attackClock - dt);
+    this.purgeCooldown = Math.max(0, this.purgeCooldown - dt);
+    this.damageClock += dt;
+    this.noticeTimer = Math.max(0, this.noticeTimer - dt);
+    if (this.noticeTimer === 0) this.notice = '';
+    if (this.damageClock >= (this.cfg.healthRegenDelay || 5) && player.health < player.maxHealth && player.energy > 20) {
+      const restored = Math.min(player.maxHealth - player.health, (this.cfg.healthRegenRate || 1.6) * dt);
+      player.health += restored;
+      player.energy = Math.max(0, player.energy - restored * (this.cfg.healthRegenEnergy || 0.22));
+    }
     const zone = world.zoneAt(player.x, player.y);
     const profile = ENVIRONMENT_PROFILES[zone?.type?.id || 'open'] || ENVIRONMENT_PROFILES.open;
     const oxygenTarget = profile.oxygen;
@@ -96,8 +109,47 @@ export class SurvivalSystem {
     }
   }
 
+  purgeParasites(player, population) {
+    const attached = population.entities.filter(entity => entity.playerAttached);
+    if (!attached.length) {
+      this.notice = 'Паразитов нет';
+      this.noticeTimer = 2;
+      return false;
+    }
+    if (this.purgeCooldown > 0) {
+      this.notice = `Мембрана восстанавливается · ${this.purgeCooldown.toFixed(1)} с`;
+      this.noticeTimer = 2;
+      return false;
+    }
+    const cost = this.cfg.parasitePurgeEnergy || 12;
+    if (player.energy < cost) {
+      this.notice = 'Недостаточно энергии для сброса паразита';
+      this.noticeTimer = 2.5;
+      return false;
+    }
+    player.energy -= cost;
+    this.purgeCooldown = this.cfg.parasitePurgeCooldown || 8;
+    for (const parasite of attached) {
+      const angle = parasite.parasiteAngle || 0;
+      const distance = player.radius + parasite.radius + 30;
+      parasite.x = player.x + Math.cos(angle) * distance;
+      parasite.y = player.y + Math.sin(angle) * distance;
+      parasite.vx = Math.cos(angle) * 85;
+      parasite.vy = Math.sin(angle) * 85;
+      parasite.playerAttached = false;
+      parasite.attachedHost = null;
+      parasite.parasiteClock = 0;
+      parasite.aiState = 'flee';
+      parasite.aiTarget = null;
+    }
+    this.notice = attached.length === 1 ? 'Паразит сброшен' : `Сброшено паразитов: ${attached.length}`;
+    this.noticeTimer = 3;
+    return attached.length;
+  }
+
   _damage(player, amount, stat, feeding = null) {
     if (!(amount > 0) || player.dead) return;
+    this.damageClock = 0;
     const defense = stat === 'predatorHits' ? 1 / Math.sqrt(player.evolution?.collisionMass || 1) : 1;
     const applied = amount * defense;
     player.health = Math.max(0, player.health - applied);
