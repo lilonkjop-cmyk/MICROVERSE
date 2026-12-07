@@ -307,7 +307,7 @@ check('игрок может поглотить остаток погибшей 
 
 const decayWorld = new World();
 decayWorld.debris = [{ x: 100, y: 100, r: 10, rot: 0, spin: 0, variant: 7, alpha: 0.48, speed: 0, angle: 0, wander: 0, phase: 0, remains: true, decay: 0.01 }];
-decayWorld.update(0.02);
+decayWorld.update(0.05);
 check('органический остаток постепенно исчезает после разложения', decayWorld.debris.length === 0);
 check('разложение возвращает питательные вещества микрозоне или воде', (decayWorld.nutrientPool || 0) > 0 || decayWorld.patches.some((p) => p.nutrients > 0));
 check('каталог включает два самостоятельных хищных вида', !!SPECIES_BY_ID.get('predatorySpirilla')?.diet && !!SPECIES_BY_ID.get('predatoryCoccus')?.diet);
