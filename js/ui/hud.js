@@ -11,8 +11,10 @@ export class Hud {
     this.settingsButton = document.getElementById('settings-open');
     this.menu = document.getElementById('main-menu');
     this.settings = { soundEnabled: true, volume: 0.35, reducedMotion: false };
-    this.settingsButton.addEventListener('click', () => { this.settingsPanel.hidden = !this.settingsPanel.hidden; });
-    document.getElementById('settings-close').addEventListener('click', () => { this.settingsPanel.hidden = true; });
+    this.isPaused = false;
+    this.onPauseChange = null;
+    this.settingsButton.addEventListener('click', () => this.togglePanel(this.settingsPanel));
+    document.getElementById('settings-close').addEventListener('click', () => { this.settingsPanel.hidden = true; this._syncPause(); });
     document.getElementById('start-button').addEventListener('click', () => this.onStart?.());
     document.getElementById('sound-enabled').addEventListener('change', e => this._changeSettings({ soundEnabled: e.target.checked }));
     document.getElementById('sound-volume').addEventListener('input', e => this._changeSettings({ volume: Number(e.target.value) }));
@@ -32,13 +34,21 @@ export class Hud {
     this.researchPoints = document.getElementById('research-points');
     this.journalOpen = document.getElementById('journal-open');
     this.journalOpen.addEventListener('click', () => this.toggleJournal());
-    document.getElementById('journal-close').addEventListener('click', () => this.toggleJournal());
+    document.getElementById('journal-close').addEventListener('click', () => { this.journalPanel.hidden = true; this._syncPause(); });
     this.evolutionPanel = document.getElementById('evolution-panel');
     this.evolutionContent = document.getElementById('evolution-content');
     this.evolutionPoints = document.getElementById('evolution-points');
     this.evolutionOpen = document.getElementById('evolution-open');
     this.evolutionOpen.addEventListener('click', () => this.toggleEvolution());
-    document.getElementById('evolution-close').addEventListener('click', () => this.toggleEvolution());
+    document.getElementById('evolution-close').addEventListener('click', () => { this.evolutionPanel.hidden = true; this._syncPause(); });
+    window.addEventListener('keydown', (event) => {
+      if (event.code === 'Escape' && this.isPaused) {
+        this.settingsPanel.hidden = true;
+        this.journalPanel.hidden = true;
+        this.evolutionPanel.hidden = true;
+        this._syncPause();
+      }
+    });
     this.evolutionContent.addEventListener('click', (event) => {
       const button = event.target.closest('[data-upgrade]');
       if (!button || !this.game) return;
@@ -65,9 +75,27 @@ export class Hud {
 
   hideMainMenu() { this.menu.hidden = true; }
 
+  togglePanel(panel) {
+    const opening = panel.hidden;
+    this.settingsPanel.hidden = true;
+    this.journalPanel.hidden = true;
+    this.evolutionPanel.hidden = true;
+    panel.hidden = !opening;
+    if (panel === this.journalPanel && !panel.hidden) this._renderJournal();
+    if (panel === this.evolutionPanel && !panel.hidden) this._renderEvolution();
+    this._syncPause();
+  }
+
+  _syncPause() {
+    const paused = !this.settingsPanel.hidden || !this.journalPanel.hidden || !this.evolutionPanel.hidden;
+    if (paused !== this.isPaused) {
+      this.isPaused = paused;
+      this.onPauseChange?.(paused);
+    }
+  }
+
   toggleJournal() {
-    this.journalPanel.hidden = !this.journalPanel.hidden;
-    if (!this.journalPanel.hidden) this._renderJournal();
+    this.togglePanel(this.journalPanel);
   }
 
   _renderJournal() {
@@ -90,8 +118,7 @@ export class Hud {
   hideGameOver() { this.gameOverEl.hidden = true; }
 
   toggleEvolution() {
-    this.evolutionPanel.hidden = !this.evolutionPanel.hidden;
-    if (!this.evolutionPanel.hidden) this._renderEvolution();
+    this.togglePanel(this.evolutionPanel);
   }
 
   _renderEvolution() {
@@ -169,6 +196,7 @@ export class Hud {
     }
     if (p.toxin > 10) this.zoneEl.textContent += ` · токсины ${Math.round(p.toxin)}%`;
     if (p.capture.active) this.zoneEl.textContent += ' · поглощение';
+    if (game.feeding?.message) this.zoneEl.textContent += ` · ${game.feeding.message}`;
 
     if (this.debug) {
       const census = [...game.population.census()]
