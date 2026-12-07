@@ -28,8 +28,8 @@ export class Organism {
     this.vx = 0;
     this.vy = 0;
 
-    this.radius = species.radius * (1 + (rng() * 2 - 1) * (species.radiusVar || 0)) * (this.variant?.radiusMul || 1);
-    this.maxSpeed = species.speed * (0.85 + rng() * 0.35) * (this.variant?.speedMul || 1);
+    this.radius = species.radius * (1 + (rng() * 2 - 1) * (species.radiusVar || 0));
+    this.maxSpeed = species.speed * (0.85 + rng() * 0.35);
 
     this.heading = rng() * TAU;
     this.targetHeading = this.heading;
@@ -75,6 +75,7 @@ export class Organism {
     // Крупные структуры: колонии, нити, цепочки.
     this.scale = 0.85 + rng() * 0.3;
     this._buildStructure(rng);
+    if (this.variant) { this.radius *= this.variant.radiusMul; this.maxSpeed *= this.variant.speedMul; }
     this._buildColliders();
   }
 
