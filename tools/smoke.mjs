@@ -15,7 +15,7 @@ import { CollisionSystem } from '../js/systems/collisions.js';
 import { OrganismAI } from '../js/systems/organismAI.js';
 import { FeedingSystem } from '../js/systems/feeding.js';
 import { EcosystemSystem } from '../js/systems/ecosystem.js';
-import { EvolutionSystem, EVOLUTION_BRANCHES } from '../js/systems/evolution.js';
+import { EvolutionSystem, EVOLUTION_BRANCHES, EVOLUTION_UPGRADE_IDS } from '../js/systems/evolution.js';
 import { SurvivalSystem, ENVIRONMENT_PROFILES } from '../js/systems/survival.js';
 import { ResearchSystem } from '../js/systems/research.js';
 import { Game } from '../js/game.js';
@@ -573,42 +573,80 @@ console.log('player evolution:');
 const evoPlayer = new Player({ x: 2000, y: 2000, radius: CONFIG.player.startRadius });
 const evoFeeding = new FeedingSystem({ ...CONFIG.feeding });
 const evolution = new EvolutionSystem(evoPlayer, evoFeeding, CONFIG);
-check('дерево содержит четыре ветки и двенадцать улучшений',
-  EVOLUTION_BRANCHES.length === 4 && EVOLUTION_BRANCHES.reduce((n, b) => n + b.upgrades.length, 0) === 12);
+check('дерево содержит пять ветвей и ровно тридцать уникальных узлов',
+  EVOLUTION_BRANCHES.length === 5 && EVOLUTION_UPGRADE_IDS.length === 30 &&
+  new Set(EVOLUTION_UPGRADE_IDS).size === 30);
+check('у каждого узла есть цена и все зависимости существуют',
+  EVOLUTION_BRANCHES.flatMap(b => b.upgrades).every(node =>
+    node.cost > 0 && [...(node.requires || []), ...(node.requiresAny || [])].every(id => EVOLUTION_UPGRADE_IDS.includes(id))));
 const firstReward = evolution.awardFood(5, 2);
 check('переваривание пищи начисляет очки эволюции', firstReward === 1 && evolution.points === 1);
 check('улучшение нельзя купить без нужного количества очков',
   evolution.purchase('move_speed').reason === 'points' && !evolution.has('move_speed'));
-evolution.awardFood(24, 8);
-check('первое улучшение открывается после накопления очков', evolution.purchase('move_speed').ok && evolution.has('move_speed'));
-check('улучшения второго уровня закрыты до первого уровня ветки',
-  evolution.purchase('move_boost').reason === 'prerequisite');
-evolution.awardFood(40, 20);
-check('улучшение скорости меняет фактический параметр игрока', evoPlayer.evolution.speed === 1.12);
-check('улучшение размера добычи меняет ограничение захвата',
-  evolution.purchase('feed_size').reason === 'prerequisite' && evoFeeding.cfg.maxPreyRatio === 0.8);
-evolution.purchase('move_accel');
-check('ускорение влияет на реальную физику', evoPlayer.evolution.accel === 1.18);
-evolution.purchase('move_boost');
-check('ветка движения подключает усиленный и экономичный импульс',
+evolution.awardFood(100, 30);
+check('первая мутация открывается после накопления очков', evolution.purchase('move_speed').ok);
+check('зависимый узел закрыт до предыдущей мутации', evolution.purchase('move_boost').reason === 'prerequisite');
+evolution.points += 100;
+check('ускорение открывается по зависимости', evolution.purchase('move_accel').ok);
+check('импульс меняет физические параметры', evolution.purchase('move_boost').ok &&
   evoPlayer.evolution.boost === 1.2 && evoPlayer.evolution.boostEfficiency === 1.5);
-for (const id of ['feed_capture', 'feed_digest', 'feed_size', 'defense_mass', 'defense_energy', 'defense_metabolism', 'sense_range', 'sense_food', 'sense_threat']) {
-  const branch = EVOLUTION_BRANCHES.find((b) => b.upgrades.some((u) => u.id === id));
-  const idx = branch.upgrades.findIndex((u) => u.id === id);
-  if (idx > 0 && !evolution.has(branch.upgrades[idx - 1].id)) evolution.unlocked.add(branch.upgrades[idx - 1].id);
-  evolution.points += 20;
-  check(`улучшение ${id} успешно приобретается`, evolution.purchase(id).ok);
+check('альтернативные двигательные специализации взаимоисключающие',
+  evolution.purchase('move_cilia').ok && evolution.purchase('move_flagellum').reason === 'choice');
+check('дополнительные лопасти открываются после любой двигательной специализации',
+  evolution.purchase('move_lobes').ok && evoPlayer.morphology.has('lobes'));
+const feedPlayer = new Player({ x: 0, y: 0 });
+const feedConfig = new FeedingSystem({ ...CONFIG.feeding });
+const feedEvolution = new EvolutionSystem(feedPlayer, feedConfig, CONFIG);
+feedEvolution.points = 100;
+for (const id of ['feed_capture', 'feed_digest', 'feed_size', 'feed_filter', 'feed_enzyme']) {
+  check(`покупка пищевой мутации ${id}`, feedEvolution.purchase(id).ok);
 }
-check('питание меняет скорость захвата и пищевую ценность',
-  evoFeeding.cfg.captureTime < CONFIG.feeding.captureTime &&
-  evoPlayer.evolution.digestEnergy === 1.2 &&
-  evoFeeding.cfg.maxPreyRatio === 0.9);
-check('защита влияет на массу столкновения, резерв и расход энергии',
-  evoPlayer.evolution.collisionMass === 1.8 &&
-  evoPlayer.maxEnergy === 125 && evoPlayer.evolution.metabolism === 0.65);
-check('восприятие расширяет обзор и включает сигналы пищи/угроз',
-  evoPlayer.evolution.senseRange === 1.5 &&
-  evoPlayer.evolution.senseFood && evoPlayer.evolution.senseThreat);
+check('питание меняет скорость захвата, переваривания и пищевую ценность',
+  feedConfig.cfg.captureTime < CONFIG.feeding.captureTime &&
+  feedConfig.digestDuration < CONFIG.feeding.digestDuration &&
+  feedConfig.cfg.energyMultiplier > 1 && feedConfig.cfg.maxPreyRatio === 0.9);
+const predatorPlayer = new Player({ x: 0, y: 0 });
+const predatorEvolution = new EvolutionSystem(predatorPlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
+predatorEvolution.points = 100;
+for (const id of ['feed_capture', 'feed_digest', 'feed_size']) predatorEvolution.purchase(id);
+check('альтернативная хищная специализация доступна без фильтрующей линии',
+  predatorEvolution.purchase('feed_predatory').ok && predatorPlayer.evolution.preyRatio > 1);
+const defensePlayer = new Player({ x: 0, y: 0 });
+const defenseEvolution = new EvolutionSystem(defensePlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
+defenseEvolution.points = 100;
+for (const id of ['defense_mass', 'defense_energy', 'defense_metabolism']) defenseEvolution.purchase(id);
+check('ветвление защиты не позволяет одновременно взять броню и детоксикацию',
+  defenseEvolution.purchase('defense_armor').ok && defenseEvolution.purchase('defense_toxin').reason === 'choice');
+check('защитные мутации влияют на запас энергии и столкновения',
+  defensePlayer.maxEnergy === 125 && defensePlayer.evolution.collisionMass === 1.8 &&
+  defensePlayer.evolution.damageReduction > 0);
+const sensePlayer = new Player({ x: 0, y: 0 });
+const senseEvolution = new EvolutionSystem(sensePlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
+senseEvolution.points = 100;
+check('сенсорные ветви предлагают альтернативные способы восприятия',
+  senseEvolution.purchase('sense_range').ok && senseEvolution.purchase('sense_food').ok &&
+  senseEvolution.purchase('sense_current').reason === 'choice');
+check('сенсорная специализация расширяет радиус наблюдения',
+  sensePlayer.evolution.senseRange === 1.5 && sensePlayer.evolution.senseFood);
+const morphPlayer = new Player({ x: 0, y: 0 });
+const morphEvolution = new EvolutionSystem(morphPlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
+morphEvolution.points = 100;
+for (const id of ['morph_lobe', 'morph_nucleus', 'morph_vacuole', 'morph_sensor', 'morph_membrane', 'morph_organelle']) {
+  check(`морфологическая мутация ${id} открывается`, morphEvolution.purchase(id).ok);
+}
+check('морфологические узлы создают набор видимых структур клетки',
+  morphPlayer.morphology.has('secondLobe') && morphPlayer.morphology.has('secondNucleus') &&
+  morphPlayer.morphology.has('contractileVacuole') && morphPlayer.morphology.has('sensorBulges') &&
+  morphPlayer.morphology.has('multiMembrane') && morphPlayer.morphology.has('specialOrganelles'));
+const legacySave = {
+  version: 1, settings: {}, evolution: { points: 4, totalEarned: 12, unlocked: ['move_speed', 'feed_capture', 'unknown_upgrade'] },
+  research: {},
+};
+const legacyManager = new SaveManager({ getItem: () => JSON.stringify(legacySave), removeItem: () => {} });
+const migrated = legacyManager.load();
+check('старое сохранение версии 1 загружается без потери знакомых улучшений',
+  migrated?.evolution.unlocked.includes('move_speed') && migrated?.evolution.unlocked.includes('feed_capture') &&
+  !migrated?.evolution.unlocked.includes('unknown_upgrade'));
 
 console.log('game loop integration:');
 const loopEvents = [];
