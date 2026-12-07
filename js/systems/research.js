@@ -25,6 +25,7 @@ export class ResearchSystem {
     this.totalPoints = 0;
     this.events = { species: 0, zones: 0, variants: 0, studied: 0 };
     this.scanClock = 0;
+    this.consumptionSequence = 0;
     this.onChange = null;
   }
 
@@ -85,7 +86,7 @@ export class ResearchSystem {
 
   markConsumed(speciesId, variantId = null) {
     if (!speciesId) return;
-    this.observe(speciesId, variantId, null);
+    this.observe(speciesId, variantId, `consumed:${++this.consumptionSequence}`);
     const entry = this.species.get(speciesId);
     if (entry && !entry.studied) {
       entry.studied = true;
