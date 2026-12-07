@@ -113,7 +113,6 @@ export class Hud {
     this.statsEl.innerHTML =
       `<span class="stat"><b>${p.mass.toFixed(2)}</b><i>масса</i></span>` +
       `<span class="stat"><b>${game.evolution.points}</b><i>эволюция</i></span>` +
-      `<span class="stat"><b>${game.research.points}</b><i>исследования</i></span>` +
       `<span class="stat"><b>${Math.round(p.health)}%</b><i>здоровье</i></span>` +
       `<span class="stat"><b>${Math.round(p.oxygen)}%</b><i>кислород</i></span>` +
       `<span class="stat"><b>${Math.round(p.energy / Math.max(1, p.maxEnergy) * 100)}%</b><i>энергия</i></span>` +
