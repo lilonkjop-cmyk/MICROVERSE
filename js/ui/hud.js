@@ -23,6 +23,7 @@ export class Hud {
     this.statsEl = document.getElementById('stats');
     this.stageEl = document.getElementById('stage');
     this.zoneEl = document.getElementById('zone');
+    this.interactionEl = document.getElementById('interaction-message');
     this.debugEl = document.getElementById('debug');
     this.purgeButton = document.getElementById('purge-parasite');
     this.purgeButton.addEventListener('click', () => this.onPurgeParasite?.());
@@ -203,8 +204,9 @@ export class Hud {
     }
     if (p.toxin > 10) this.zoneEl.textContent += ` · токсины ${Math.round(p.toxin)}%`;
     if (p.capture.active) this.zoneEl.textContent += ' · поглощение';
-    if (game.feeding?.message) this.zoneEl.textContent += ` · ${game.feeding.message}`;
-    if (game.survival?.notice) this.zoneEl.textContent += ` · ${game.survival.notice}`;
+    const feedback = game.survival?.notice || game.feeding?.message || '';
+    this.interactionEl.textContent = feedback;
+    this.interactionEl.hidden = !feedback;
 
     if (this.debug) {
       const census = [...game.population.census()]
