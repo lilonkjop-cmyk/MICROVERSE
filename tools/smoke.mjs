@@ -195,7 +195,7 @@ check('нить не разгоняется', filament.speed <= filament.maxSpee
 const cyano = new Organism({ species: SPECIES_BY_ID.get('cyanobacteria'), x: 2000, y: 2000, rng });
 check('цианобактерия — короткая цепочка', cyano.segments >= 4 && cyano.segments <= 8, `${cyano.segments}`);
 
-check('в каталоге двенадцать видов', SPECIES.length === 12, `${SPECIES.length}`);
+check('в каталоге тринадцать видов', SPECIES.length === 13, `${SPECIES.length}`);
 check('добавлены простейшие с отдельными силуэтами', SPECIES_BY_ID.get('predatoryCiliate').morph === 'ciliate' && SPECIES_BY_ID.get('predatoryCoccus').morph === 'amoeboid');
 const colonySpecies = [SPECIES_BY_ID.get('colonialCocci'), SPECIES_BY_ID.get('filamentous')];
 check('колониальные виды живут в колониях', colonySpecies.every((s) => s.zones.includes('colony')));
@@ -315,7 +315,7 @@ decayWorld.update(0.05);
 check('органический остаток постепенно исчезает после разложения', decayWorld.debris.length === 0);
 check('разложение возвращает питательные вещества микрозоне или воде', (decayWorld.nutrientPool || 0) > 0 || decayWorld.patches.some((p) => p.nutrients > 0));
 check('каталог включает два самостоятельных хищных вида', !!SPECIES_BY_ID.get('predatorySpirilla')?.diet && !!SPECIES_BY_ID.get('predatoryCoccus')?.diet);
-check('каталог содержит все 12 видов', SPECIES.length === 12, `${SPECIES.length}`);
+check('каталог содержит все 13 видов', SPECIES.length === 13, `${SPECIES.length}`);
 
 const birthWorld = new World(); const birthPop = new Population(birthWorld, CONFIG.population, 607);
 const parent = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3000, y: 3000, rng });
@@ -451,6 +451,8 @@ for (const [hunterId, preyId] of [
 }
 console.log('species behavior profiles:');
 const profileIds = ['cocci', 'bacilli', 'spirilla', 'colonialCocci', 'filamentous', 'cyanobacteria'];
+check('амёба-конкурент присутствует в каталоге и имеет автономную хищную диету',
+  !!SPECIES_BY_ID.get('amoebaGrazer') && SPECIES_BY_ID.get('amoebaGrazer').morph === 'amoeboid' && SPECIES_BY_ID.get('amoebaGrazer').diet.includes('cocci') && !!SPECIES_BY_ID.get('amoebaGrazer').behavior?.hunt);
 check('у всех шести видов есть профиль поведения', profileIds.every((id) => !!SPECIES_BY_ID.get(id).behavior), profileIds.filter((id) => !SPECIES_BY_ID.get(id).behavior).join(','));
 check('бациллы активнее ищут пищу, чем кокки', SPECIES_BY_ID.get('bacilli').behavior.forage > SPECIES_BY_ID.get('cocci').behavior.forage);
 check('спириллы принимают решения чаще, чем нити', SPECIES_BY_ID.get('spirilla').behavior.think < SPECIES_BY_ID.get('filamentous').behavior.think);
@@ -611,6 +613,8 @@ predatorEvolution.points = 100;
 for (const id of ['feed_capture', 'feed_digest', 'feed_size']) predatorEvolution.purchase(id);
 check('альтернативная хищная специализация доступна без фильтрующей линии',
   predatorEvolution.purchase('feed_predatory').ok && predatoryEvoPlayer.evolution.preyRatio > 1);
+check('кислотные вакуоли доступны после выбора хищного питания',
+  predatorEvolution.purchase('feed_enzyme').ok && predatoryEvoPlayer.morphology.has('acidVacuole'));
 const defensePlayer = new Player({ x: 0, y: 0 });
 const defenseEvolution = new EvolutionSystem(defensePlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
 defenseEvolution.points = 100;
@@ -628,6 +632,13 @@ check('сенсорные ветви предлагают альтернатив
   senseEvolution.purchase('sense_current').reason === 'choice');
 check('сенсорная специализация расширяет радиус наблюдения',
   sensePlayer.evolution.senseRange === 1.5 && sensePlayer.evolution.senseFood);
+const currentSensePlayer = new Player({ x: 0, y: 0 });
+const currentSenseEvolution = new EvolutionSystem(currentSensePlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
+currentSenseEvolution.points = 100;
+check('механорецепторы можно выбрать альтернативой хеморецепции',
+  currentSenseEvolution.purchase('sense_range').ok && currentSenseEvolution.purchase('sense_current').ok);
+check('распознавание угроз остаётся доступным после выбора механорецепторов',
+  currentSenseEvolution.purchase('sense_threat').ok && currentSensePlayer.evolution.senseThreat);
 const morphPlayer = new Player({ x: 0, y: 0 });
 const morphEvolution = new EvolutionSystem(morphPlayer, new FeedingSystem({ ...CONFIG.feeding }), CONFIG);
 morphEvolution.points = 100;
@@ -774,7 +785,7 @@ check('нулевое здоровье переводит игрока в сос
 const deathHarness = { player: dyingPlayer, world: { debris: [] }, time: 42, deathRecorded: false, research: { species: new Map([['cocci', {}]]), points: 7 } };
 Game.prototype._recordDeath.call(deathHarness);
 check('смерть оставляет органический остаток с питательной ценностью', deathHarness.world.debris.length === 1 && deathHarness.world.debris[0].remains && deathHarness.world.debris[0].nutrientValue > 0);
-check('экран результатов получает данные о завершившейся жизни', deathHarness.deathSummary.includes('42 сек.') && deathHarness.deathSummary.includes('1/12'));
+check('экран результатов получает данные о завершившейся жизни', deathHarness.deathSummary.includes('42 сек.') && deathHarness.deathSummary.includes('1/13'));
 Game.prototype._recordDeath.call(deathHarness);
 check('одна смерть создаёт только один органический остаток', deathHarness.world.debris.length === 1);
 const restartParasite = { playerAttached: true, parasiteClock: 0.4 };
@@ -795,7 +806,7 @@ check('биологический журнал переживает переза
 
 console.log('research and biological journal:');
 const research = new ResearchSystem();
-check('исследовательская система знает двенадцать видов и шесть зон', SPECIES.length === 12 && research.getDiscoveredZones().length === 0);
+check('исследовательская система знает двенадцать видов и шесть зон', SPECIES.length === 13 && research.getDiscoveredZones().length === 0);
 research.observe('cocci', null, 101);
 research.observe('cocci', null, 101);
 check('повторное наблюдение того же организма не засчитывается как новая встреча', research.species.get('cocci').sightings === 1);
