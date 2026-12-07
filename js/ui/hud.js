@@ -128,25 +128,34 @@ export class Hud {
   _renderEvolution() {
     const evolution = this.game?.evolution;
     if (!evolution) return;
+    const nodes = EVOLUTION_BRANCHES.flatMap(branch => branch.upgrades);
+    const ownedCount = evolution.unlocked.size;
+    const totalCost = nodes.reduce((sum, node) => sum + node.cost, 0);
     const signature = `${evolution.points}:${[...evolution.unlocked].sort().join(',')}`;
     if (signature === this.evolutionSignature) return;
     this.evolutionSignature = signature;
     this.evolutionPoints.textContent = evolution.points;
-    this.evolutionContent.innerHTML = EVOLUTION_BRANCHES.map((branch) => {
-      const cards = branch.upgrades.map((upgrade, index) => {
+    const branchesHtml = EVOLUTION_BRANCHES.map((branch) => {
+      const cards = branch.upgrades.map((upgrade) => {
         const owned = evolution.has(upgrade.id);
-        const previous = index === 0 || evolution.has(branch.upgrades[index - 1].id);
-        const enabled = !owned && previous && evolution.points >= upgrade.cost;
-        const label = owned ? 'Открыто' : !previous ? 'Сначала предыдущий уровень' : `Открыть · ${upgrade.cost} очк.`;
-        return `<article class="upgrade ${owned ? 'owned' : ''}">
-          <div><b>${upgrade.name}</b><p>${upgrade.desc}</p></div>
+        const required = evolution.requirementsFor(upgrade.id);
+        const ready = required.every(id => evolution.has(id));
+        const enabled = !owned && ready && evolution.points >= upgrade.cost;
+        const waitingFor = required.filter(id => !evolution.has(id))
+          .map(id => nodes.find(node => node.id === id)?.name || id);
+        const label = owned ? 'Открыто' : !ready ? 'Нужен узел выше' : `Открыть · ${upgrade.cost} очк.`;
+        const prereq = required.length
+          ? `<small class="upgrade-requires">${owned ? 'Зависимости выполнены' : ready ? 'Связь с предыдущей мутацией установлена' : 'Сначала: ' + waitingFor.join(', ')}</small>`
+          : '<small class="upgrade-requires">Стартовая мутация ветви</small>';
+        return `<article class="upgrade ${owned ? 'owned' : ''} ${ready && !owned ? 'available' : ''}">
+          <div class="upgrade-info"><b>${upgrade.name}</b><p>${upgrade.desc}</p>${prereq}</div>
           <button type="button" data-upgrade="${upgrade.id}" ${enabled ? '' : 'disabled'}>${label}</button>
         </article>`;
       }).join('');
-      return `<section class="evolution-branch"><h3>${branch.name}</h3>${cards}</section>`;
+      return `<section class="evolution-branch"><h3>${branch.name}</h3><p class="evolution-branch-desc">${branch.description}</p>${cards}</section>`;
     }).join('');
+    this.evolutionContent.innerHTML = `<div class="evolution-progress"><b>${ownedCount} / ${nodes.length}</b><span>мутаций открыто · ${evolution.points} очков осталось</span><div class="evolution-progress-track"><i style="width:${ownedCount / nodes.length * 100}%"></i></div></div>${branchesHtml}`;
   }
-
   setDebug(on) {
     this.debug = on;
     document.body.classList.toggle('debug', on);
