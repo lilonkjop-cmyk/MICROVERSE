@@ -73,10 +73,10 @@ export class Game {
     this.research.onChange = () => { this.audio.cue('discover'); this.persist(); };
     this.hud.onSettingsChange = (settings) => { this.settings = settings; this.audio.setEnabled(settings.soundEnabled); this.audio.setVolume(settings.volume); this.persist(); };
     this.started = false;
-    this.hud.onStart = async () => { await this.audio.unlock(); this.started = true; this.hud.hideMainMenu(); };
+    this.hud.onStart = async () => { await this.audio.unlock(); this.input.clear(); this.input.setEnabled(true); this.started = true; this.hud.hideMainMenu(); };
     this.hud.onResetSave = () => { this.saveManager.reset(); location.reload(); };
     this.hud.onUpgrade = () => { this.audio.cue('evolve'); this.persist(); };
-    this.hud.onPauseChange = () => {};
+    this.hud.onPauseChange = (paused) => this.input.setEnabled(!paused);
 
     this.time = 0;
     this.debug = false;
@@ -151,6 +151,7 @@ export class Game {
   _recordDeath() {
     if (this.deathRecorded) return;
     this.deathRecorded = true;
+    this.input.setEnabled(false);
     const p = this.player;
     const radius = Math.max(8, p.radius * 0.72);
     this.world.debris.push({
@@ -184,6 +185,8 @@ export class Game {
     this.savedState = this.saveManager?.load?.() || this.savedState;
     SaveManager.apply(this, this.savedState);
     this.started = true;
+    this.input.clear();
+    this.input.setEnabled(true);
     this.persist?.();
     this.hud.hideGameOver();
   }
