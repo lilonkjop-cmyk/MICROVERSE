@@ -35,7 +35,7 @@ export class ResearchSystem {
 
     const zone = world.zoneAt(player.x, player.y);
     const zoneId = zone?.type?.id || 'open';
-    if (zoneId === 'open' || zone?.influence >= 0.16) this.discoverZone(zoneId);
+    if (zoneId === 'open' || zone?.influence >= 0.07) this.discoverZone(zoneId);
 
     population.grid.queryCircle(player.x, player.y, 118, (organism) => {
       if (organism.fade < 0.7) return;
