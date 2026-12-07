@@ -17,6 +17,7 @@ import { FeedingSystem } from '../js/systems/feeding.js';
 import { EcosystemSystem } from '../js/systems/ecosystem.js';
 import { EvolutionSystem, EVOLUTION_BRANCHES } from '../js/systems/evolution.js';
 import { SurvivalSystem, ENVIRONMENT_PROFILES } from '../js/systems/survival.js';
+import { ResearchSystem } from '../js/systems/research.js';
 import { Game } from '../js/game.js';
 import { SPECIES, SPECIES_BY_ID, speciesForZone } from '../js/data/species.js';
 import { makeRng } from '../js/core/rng.js';
@@ -595,6 +596,7 @@ const loopGame = {
   },
   population: loopPopulation, organismAI: loopAI, ecosystem: loopEcosystem,
   survival: { update: () => loopEvents.push('survival') },
+  research: { update: () => loopEvents.push('research') },
   collisions: { resolve: () => loopEvents.push('collisions') },
   feeding: { update: () => loopEvents.push('feeding') },
 };
@@ -602,7 +604,8 @@ Game.prototype.step.call(loopGame, STEP);
 check('автономная экосистема вызывается после ИИ и до столкновений',
   loopEvents.indexOf('ai') < loopEvents.indexOf('ecosystem') &&
   loopEvents.indexOf('ecosystem') < loopEvents.indexOf('survival') &&
-  loopEvents.indexOf('survival') < loopEvents.indexOf('collisions'),
+  loopEvents.indexOf('survival') < loopEvents.indexOf('research') &&
+  loopEvents.indexOf('research') < loopEvents.indexOf('collisions'),
   loopEvents.join(' → '));
 check('игровой цикл доходит до питания игрока и ввода',
   loopEvents.includes('feeding') && loopEvents.at(-1) === 'input');
@@ -645,6 +648,12 @@ const deathSystem = new SurvivalSystem({ ...CONFIG.survival, starvationDamage: 1
 dyingPlayer.energy = 0;
 deathSystem.update(1, dyingPlayer, { entities: [] }, { zoneAt: () => null });
 check('нулевое здоровье переводит игрока в состояние смерти', dyingPlayer.dead && dyingPlayer.health === 0);
+const deathHarness = { player: dyingPlayer, world: { debris: [] }, time: 42, deathRecorded: false, research: { species: new Map([['cocci', {}]]), points: 7 } };
+Game.prototype._recordDeath.call(deathHarness);
+check('смерть оставляет органический остаток с питательной ценностью', deathHarness.world.debris.length === 1 && deathHarness.world.debris[0].remains && deathHarness.world.debris[0].nutrientValue > 0);
+check('экран результатов получает данные о завершившейся жизни', deathHarness.deathSummary.includes('42 сек.') && deathHarness.deathSummary.includes('1/12'));
+Game.prototype._recordDeath.call(deathHarness);
+check('одна смерть создаёт только один органический остаток', deathHarness.world.debris.length === 1);
 const restartParasite = { playerAttached: true, parasiteClock: 0.4 };
 const restartHarness = {
   world: { center: { x: 2500, y: 2500 } },
@@ -657,6 +666,24 @@ check('перезапуск создаёт живую клетку с полны
 check('перезапуск сбрасывает паразита, прикреплённого к погибшей клетке', !restartParasite.playerAttached && restartParasite.parasiteClock === 0);
 check('перезапуск возвращает камеру и скрывает экран гибели', restartHarness.cameraPosition.x === 2500 && restartHarness.hidden === true);
 
+
+console.log('research and biological journal:');
+const research = new ResearchSystem();
+check('исследовательская система знает двенадцать видов и шесть зон', SPECIES.length === 12 && research.getDiscoveredZones().length === 0);
+research.observe('cocci', null, 101);
+research.observe('cocci', null, 101);
+check('повторное наблюдение того же организма не засчитывается как новая встреча', research.species.get('cocci').sightings === 1);
+research.observe('cocci', null, 102);
+research.observe('cocci', null, 103);
+check('три разных встречи полностью изучают вид и начисляют очки', research.species.get('cocci').studied && research.points === 7);
+research.discoverZone('biofilm');
+check('посещение новой микрозоны открывает её и начисляет очки', research.zones.has('biofilm') && research.points === 10);
+research.discoverVariant('cocci:luminous', 'cocci');
+check('редкий вариант отдельно заносится в журнал и приносит очки', research.variants.has('cocci:luminous') && research.points === 18);
+research.markConsumed('bacilli');
+check('поглощение незнакомого вида сразу завершает его изучение', research.species.get('bacilli').studied && research.points === 25);
+const rareOrganism = new Organism({ species: SPECIES_BY_ID.get('colonialCocci'), x: 200, y: 200, rng: () => 0 });
+check('редкий вариант получает визуальную палитру и усиленные параметры даже у колоний', !!rareOrganism.variant && rareOrganism.species.visualKey === rareOrganism.variant.id && rareOrganism.radius > SPECIES_BY_ID.get('colonialCocci').radius * 1.8 && rareOrganism.maxSpeed > SPECIES_BY_ID.get('colonialCocci').speed * 0.6);
 
 console.log('long-running ecosystem:');
 const longWorld = new World();
