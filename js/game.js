@@ -185,8 +185,8 @@ export class Game {
     this.savedState = this.saveManager?.load?.() || this.savedState;
     SaveManager.apply(this, this.savedState);
     this.started = true;
-    this.input.clear();
-    this.input.setEnabled(true);
+    this.input?.clear();
+    this.input?.setEnabled(true);
     this.persist?.();
     this.hud.hideGameOver();
   }
