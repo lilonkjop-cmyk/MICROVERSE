@@ -31,6 +31,7 @@ export class Player {
     this.toxin = 0;
     this.dead = false;
     this.evolution = { speed: 1, accel: 1, boost: 1, metabolism: 1, collisionMass: 1 };
+    this.morphology = new Set();
     this.capture = { active: false, progress: 0, target: null, targetX: 0, targetY: 0, targetR: 0, holding: false, phase: 0 };
 
     this.moveAngle = 0;
