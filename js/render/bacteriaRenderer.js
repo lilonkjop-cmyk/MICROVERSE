@@ -38,7 +38,8 @@ export class BacteriaRenderer {
   }
 
   _sprite(species) {
-    const cached = this.cache.get(species.id);
+    const cacheKey = species.visualKey || species.id;
+    const cached = this.cache.get(cacheKey);
     if (cached) return cached;
 
     const dim = this.dimensions(species);
@@ -58,7 +59,7 @@ export class BacteriaRenderer {
     else this._drawCoccus(g, species);
 
     const sprite = { canvas, w: dim.w, h: dim.h };
-    this.cache.set(species.id, sprite);
+    this.cache.set(cacheKey, sprite);
     return sprite;
   }
 
@@ -301,7 +302,7 @@ export class BacteriaRenderer {
 
   /** Спрайт одной клетки — общий для колоний и цепочек. */
   _cellSprite(species) {
-    const key = species.id + '#cell';
+    const key = (species.visualKey || species.id) + '#cell';
     const cached = this.cache.get(key);
     if (cached) return cached;
 
