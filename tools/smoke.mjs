@@ -450,6 +450,7 @@ for (const [hunterId, preyId] of [
   ['predatorySpirilla', 'bacilli'],
   ['predatoryCiliate', 'cyanobacteria'],
   ['predatoryCoccus', 'predatorySpirilla'],
+  ['amoebaGrazer', 'cocci'],
 ]) {
   const hunterBody = new Organism({ species: SPECIES_BY_ID.get(hunterId), x: 2800, y: 2800, rng });
   const preyBody = new Organism({ species: SPECIES_BY_ID.get(preyId), x: 2840, y: 2800, rng });
