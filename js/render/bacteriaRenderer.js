@@ -143,10 +143,35 @@ export class BacteriaRenderer {
       g.fillStyle = rgba(p.granule, 0.62);
       g.fill();
     }
+    // Ядро — крупная внутренняя структура, заметная даже в небольшом спрайте.
+    const nucleus = g.createRadialGradient(-r * 0.28, -r * 0.22, r * 0.025, -r * 0.12, -r * 0.08, r * 0.29);
+    nucleus.addColorStop(0, rgba(p.hull, 0.94));
+    nucleus.addColorStop(0.62, rgba(p.core, 0.9));
+    nucleus.addColorStop(1, rgba(p.rim, 0.86));
     g.beginPath();
-    g.arc(-r * 0.12, -r * 0.08, r * 0.2, 0, TAU);
+    g.arc(-r * 0.12, -r * 0.08, r * 0.25, 0, TAU);
+    g.fillStyle = nucleus;
+    g.fill();
+    g.lineWidth = Math.max(0.5, r * 0.045);
+    g.strokeStyle = rgba(p.granule, 0.62);
+    g.stroke();
+
+    // Пищеварительная вакуоль и тонкие потоки цитоплазмы.
+    g.beginPath();
+    g.ellipse(r * 0.43, r * 0.34, r * 0.19, r * 0.14, -0.35, 0, TAU);
     g.fillStyle = rgba(p.hull, 0.48);
     g.fill();
+    g.strokeStyle = rgba(p.granule, 0.56);
+    g.lineWidth = Math.max(0.45, r * 0.035);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(-r * 0.52, r * 0.34);
+    g.quadraticCurveTo(-r * 0.08, r * 0.58, r * 0.28, r * 0.48);
+    g.moveTo(-r * 0.48, -r * 0.48);
+    g.quadraticCurveTo(r * 0.02, -r * 0.62, r * 0.48, -r * 0.28);
+    g.strokeStyle = rgba(p.granule, 0.28);
+    g.lineWidth = Math.max(0.45, r * 0.035);
+    g.stroke();
   }
 
   _drawCoccus(g, species) {
