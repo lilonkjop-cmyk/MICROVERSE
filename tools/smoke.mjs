@@ -682,6 +682,7 @@ check('повторное наблюдение того же организма 
 research.observe('cocci', null, 102);
 research.observe('cocci', null, 103);
 check('три разных встречи полностью изучают вид и начисляют очки', research.species.get('cocci').studied && research.points === 7);
+check('запись журнала содержит форму и цвет реального вида', research.getDiscoveredSpecies()[0].morph === 'coccus' && research.getDiscoveredSpecies()[0].color.split(',').length === 3);
 research.discoverZone('biofilm');
 check('посещение новой микрозоны открывает её и начисляет очки', research.zones.has('biofilm') && research.points === 10);
 research.discoverVariant('cocci:luminous', 'cocci');
