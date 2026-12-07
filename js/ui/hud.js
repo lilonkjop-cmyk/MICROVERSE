@@ -54,7 +54,8 @@ export class Hud {
     this.evolutionContent.addEventListener('click', (event) => {
       const button = event.target.closest('[data-upgrade]');
       if (!button || !this.game) return;
-      this.game.evolution.purchase(button.dataset.upgrade);
+      const result = this.game.evolution.purchase(button.dataset.upgrade);
+      if (result.ok) this.onUpgrade?.();
       this._renderEvolution();
     });
     this.acc = 0;
