@@ -24,7 +24,14 @@ import { AudioManager } from './systems/audio.js';
  */
 export class Game {
   constructor(canvas) {
-    this.world = new World();
+    const deviceMemory = typeof navigator !== 'undefined' ? (navigator.deviceMemory || 4) : 4;
+    const hardwareThreads = typeof navigator !== 'undefined' ? (navigator.hardwareConcurrency || 4) : 4;
+    const lowEndDevice = deviceMemory <= 2 || hardwareThreads <= 4;
+    const moteScale = lowEndDevice ? (CONFIG.render.lowEndMoteScale || 0.65) : 1;
+    this.world = new World({
+      ...CONFIG.world,
+      moteCount: Math.max(500, Math.round(CONFIG.world.moteCount * moteScale)),
+    });
     this.world.update(0);
 
     const spawn = {

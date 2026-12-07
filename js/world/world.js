@@ -28,6 +28,8 @@ export class World {
     this.margin = cfg.margin;
     this.rng = makeRng(cfg.seed);
     this.time = 0;
+    this.particleUpdateInterval = cfg.particleUpdateInterval || 0.05;
+    this.particleElapsed = 0;
     this.patches = [];
     this.motes = [];
     this.debris = [];
@@ -83,13 +85,17 @@ export class World {
 
   update(dt) {
     this.time += dt;
+    this.particleElapsed += dt;
+    if (this.particleElapsed + 1e-9 < this.particleUpdateInterval) return;
+    const simDt = this.particleElapsed;
+    this.particleElapsed = 0;
     const t = this.time;
     for (let i = 0; i < this.motes.length; i++) {
       const m = this.motes[i];
       // Медленный дрейф с лёгким блужданием — вода не стоит на месте.
       const a = m.angle + Math.sin(t * m.wander * 0.35 + m.phase) * 0.9;
-      m.x += Math.cos(a) * m.speed * dt;
-      m.y += Math.sin(a) * m.speed * dt;
+      m.x += Math.cos(a) * m.speed * simDt;
+      m.y += Math.sin(a) * m.speed * simDt;
       if (m.x < -40) m.x = this.width + 40;
       if (m.x > this.width + 40) m.x = -40;
       if (m.y < -40) m.y = this.height + 40;
@@ -99,7 +105,7 @@ export class World {
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
       if (d.decay !== undefined) {
-        d.decay -= dt;
+        d.decay -= simDt;
         if (d.decay <= 0) {
           if (d.remains) {
             const patch = this.zoneAt(d.x, d.y);
@@ -111,10 +117,10 @@ export class World {
         }
         d.alpha = (d.baseAlpha ?? d.alpha) * Math.min(1, d.decay / 8);
       }
-      d.rot += d.spin * dt;
+      d.rot += d.spin * simDt;
       const a = d.angle + Math.sin(t * d.wander * 0.3 + d.phase) * 1.1;
-      d.x += Math.cos(a) * d.speed * dt;
-      d.y += Math.sin(a) * d.speed * dt;
+      d.x += Math.cos(a) * d.speed * simDt;
+      d.y += Math.sin(a) * d.speed * simDt;
       if (d.x < -80) d.x = this.width + 80;
       if (d.x > this.width + 80) d.x = -80;
       if (d.y < -80) d.y = this.height + 80;

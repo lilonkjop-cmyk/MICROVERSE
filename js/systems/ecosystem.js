@@ -8,11 +8,20 @@ export class EcosystemSystem {
     this.cfg = cfg;
     this.foodGrid = new SpatialGrid(cfg.foodGridCell || 180);
     this.foodTimer = 0;
+    this.updateInterval = cfg.updateInterval || 0.1;
+    this.updateElapsed = 0;
+    this.hasUpdated = false;
     this.stats = { eaten: 0, births: 0, deaths: 0, hunts: 0, decomposed: 0 };
   }
 
   update(dt, population, world) {
-    this.foodTimer -= dt;
+    this.updateElapsed += dt;
+    if (this.hasUpdated && this.updateElapsed < this.updateInterval) return;
+    const simDt = this.updateElapsed;
+    this.updateElapsed = 0;
+    this.hasUpdated = true;
+
+    this.foodTimer -= simDt;
     if (this.foodTimer <= 0) {
       this.foodGrid.rebuild(world.debris);
       this.foodTimer = this.cfg.foodGridRefresh;
@@ -21,9 +30,9 @@ export class EcosystemSystem {
     let changedPopulation = false;
     for (let i = entities.length - 1; i >= 0; i--) {
       const organism = entities[i];
-      organism.energy = Math.max(0, organism.energy - this.cfg.metabolism * dt);
+      organism.energy = Math.max(0, organism.energy - this.cfg.metabolism * simDt);
       organism.hunger = clamp(1 - organism.energy / organism.maxEnergy, 0.1, 1);
-      organism.reproductionClock -= dt;
+      organism.reproductionClock -= simDt;
       if (organism.energy <= 0 || organism.age >= this.cfg.maxAge) {
         this._leaveRemains(organism, world);
         entities.splice(i, 1);
@@ -41,9 +50,9 @@ export class EcosystemSystem {
         changedPopulation = true;
       }
     }
-    this._parasitize(dt, population);
-    if (this._filterFeeders(dt, population)) changedPopulation = true;
-    if (this._hunt(dt, population, world)) changedPopulation = true;
+    this._parasitize(simDt, population);
+    if (this._filterFeeders(simDt, population)) changedPopulation = true;
+    if (this._hunt(simDt, population, world)) changedPopulation = true;
     if (changedPopulation) population.grid.rebuild(entities);
   }
 

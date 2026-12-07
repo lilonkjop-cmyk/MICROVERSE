@@ -49,6 +49,14 @@ check('детерминизм по seed', world.patches[0].x === world2.patches[
 const zone = world.zoneAt(world.center.x, world.center.y);
 check('zoneAt возвращает зону или null', zone === null || typeof zone.influence === 'number');
 
+const particleWorld = new World({ width: 1000, height: 1000, margin: 100, seed: 1, patchCount: 0, moteCount: 1, debrisCount: 0, particleUpdateInterval: 0.05 });
+particleWorld.motes[0].angle = 0; particleWorld.motes[0].speed = 10; particleWorld.motes[0].wander = 0;
+const moteStartX = particleWorld.motes[0].x;
+particleWorld.update(STEP); particleWorld.update(STEP);
+check('декоративная взвесь не пересчитывается каждый кадр', particleWorld.motes[0].x === moteStartX);
+particleWorld.update(STEP);
+check('взвесь получает накопленное время при редком обновлении', particleWorld.motes[0].x > moteStartX);
+
 console.log('player:');
 const player = new Player({ x: 3000, y: 3000, radius: CONFIG.player.startRadius });
 const x0 = player.x;
@@ -288,7 +296,7 @@ ecoPop.entities = [ecoBody]; ecoPop.grid.rebuild(ecoPop.entities);
 const eco = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 0, foodEnergy: 24, eatRadius: 22, reproductionEnergy: 200 });
 eco.update(STEP, ecoPop, ecoWorld);
 check('бактерия поглощает органический детрит', ecoWorld.debris.length === 0 && ecoBody.energy > 20);
-ecoBody.energy = 0; eco.update(0.02, ecoPop, ecoWorld);
+ecoBody.energy = 0; eco.update(0.02, ecoPop, ecoWorld); eco.update(0.1, ecoPop, ecoWorld);
 check('погибшая бактерия удаляется из популяции', ecoPop.entities.length === 0);
 check('после смерти остаётся органический остаток', ecoWorld.debris.some((d) => d.remains === true));
 const corpsePlayer = new Player({ x: 4000, y: 4000, radius: CONFIG.player.startRadius });
@@ -755,6 +763,20 @@ for (let i = 0; i < 6; i++) lodPop.update(1 / 60, lodCamera);
 check('организмы в активной области обновляются каждый шаг', nearUpdates === 6);
 check('дальние организмы обновляются реже, но получают накопленный dt', farUpdates >= 1 && farUpdates < 6 && lodElapsed >= 0.05);
 check('LOD сохраняет всех организмов в пределах радиуса выгрузки', lodPop.count === 2);
+
+console.log('ecosystem update cadence:');
+const cadenceWorld = new World();
+const cadencePop = new Population(cadenceWorld, CONFIG.population, 609);
+const cadenceBody = new Organism({ species: SPECIES_BY_ID.get('cocci'), x: 3200, y: 3200, rng });
+cadenceBody.energy = 50; cadenceBody.id = 7600;
+cadencePop.entities = [cadenceBody]; cadencePop.grid.rebuild(cadencePop.entities);
+const cadenceEco = new EcosystemSystem({ ...CONFIG.ecosystem, metabolism: 1, reproductionEnergy: 200 });
+cadenceEco.update(STEP, cadencePop, cadenceWorld);
+const energyAfterFirstTick = cadenceBody.energy;
+for (let i = 0; i < 5; i++) cadenceEco.update(STEP, cadencePop, cadenceWorld);
+check('экосистема пропускает лишние полные обходы между интервалами', Math.abs(cadenceBody.energy - energyAfterFirstTick) < 1e-9);
+cadenceEco.update(STEP, cadencePop, cadenceWorld); cadenceEco.update(STEP, cadencePop, cadenceWorld);
+check('накопленный dt применяется без потери времени', cadenceBody.energy < energyAfterFirstTick - 0.09);
 
 console.log('long-running ecosystem:');
 const longWorld = new World();

@@ -14,6 +14,7 @@ export const CONFIG = {
     patchCount: 16,       // органические микрозоны
     moteCount: 2600,      // взвесь в воде
     debrisCount: 900,     // хлопья органики
+    particleUpdateInterval: 0.05, // декоративные частицы обновляются не чаще 20 раз/с
   },
 
   player: {
@@ -75,6 +76,7 @@ export const CONFIG = {
   },
 
   ecosystem: {
+    updateInterval: 0.1,  // автономные экологические проверки — 10 раз/с с накоплением dt
     metabolism: 0.16,
     foodEnergy: 24,
     eatRadius: 11,
@@ -140,5 +142,6 @@ export const CONFIG = {
     lowEndDpr: 1.4,
     lowEndMobileDpr: 1.2,
     moteAlpha: 0.9,
+    lowEndMoteScale: 0.65,
   },
 };
