@@ -253,6 +253,29 @@ export class CellRenderer {
       ctx.lineWidth = Math.max(0.8, R * 0.025);
       ctx.strokeStyle = 'rgba(205,250,255,0.42)'; ctx.stroke();
     }
+    if (morph.has('filter')) {
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.ellipse(-R * 0.55, i * R * 0.18, R * 0.12, R * 0.045, -0.25, 0, TAU);
+        ctx.strokeStyle = 'rgba(230,255,235,0.36)';
+        ctx.lineWidth = Math.max(0.8, R * 0.025);
+        ctx.stroke();
+      }
+    }
+    if (morph.has('cytostome')) {
+      const a = player.moveAngle;
+      const x = Math.cos(a) * R * 0.72, y = Math.sin(a) * R * 0.72;
+      ctx.beginPath(); ctx.ellipse(x, y, R * 0.12, R * 0.075, a, 0, TAU);
+      ctx.fillStyle = 'rgba(12,55,55,0.42)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(220,255,235,0.42)'; ctx.lineWidth = Math.max(1, R * 0.03); ctx.stroke();
+    }
+    if (morph.has('detox')) {
+      for (let i = 0; i < 5; i++) {
+        const a = i * TAU / 5 + time * 0.12;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * R * 0.48, Math.sin(a) * R * 0.48, R * 0.035, 0, TAU);
+        ctx.fillStyle = 'rgba(235,210,135,0.62)'; ctx.fill();
+      }
+    }
     if (morph.has('specialOrganelles')) {
       for (let i = 0; i < 3; i++) {
         const a = time * (0.18 + i * 0.04) + i * TAU / 3;
