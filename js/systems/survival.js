@@ -66,6 +66,20 @@ export class SurvivalSystem {
       else for (const entity of population.entities) callback(entity);
     };
 
+    if (player.evolution?.senseThreat && this.noticeTimer <= 0 && population.grid?.queryCircle) {
+      let detectedThreat = false;
+      population.grid.queryCircle(player.x, player.y, player.radius + 180, (organism) => {
+        if (detectedThreat || !organism.species.diet || organism.radius < player.radius * 0.9) return;
+        const dx = organism.x - player.x, dy = organism.y - player.y;
+        const range = player.radius + organism.radius + 125;
+        if (dx * dx + dy * dy <= range * range) detectedThreat = true;
+      });
+      if (detectedThreat) {
+        this.notice = 'Опасный организм рядом · держись на расстоянии';
+        this.noticeTimer = 2.2;
+      }
+    }
+
     // Контакт с паразитом вызывает заражение; после прикрепления он следует за игроком.
     visitNearby((organism) => {
       if (organism.species.role !== 'parasite') return;
