@@ -188,12 +188,15 @@ export class Hud {
       </button>`;
     }).join('');
     const requirements = evolution.requirementsFor(selected.id);
-    const waitingFor = [...requirements.all.filter(id => !evolution.has(id)), ...(requirements.any.length && !requirements.any.some(id => evolution.has(id)) ? requirements.any : [])]
+    const waitingAll = requirements.all.filter(id => !evolution.has(id))
       .map(id => allNodes.find(node => node.id === id)?.name || id);
+    const waitingAny = requirements.any.length && !requirements.any.some(id => evolution.has(id))
+      ? requirements.any.map(id => allNodes.find(node => node.id === id)?.name || id)
+      : [];
     const choiceTaken = requirements.choiceGroup && allNodes.some(node => node.choiceGroup === requirements.choiceGroup && node.id !== selected.id && evolution.has(node.id));
     const available = evolution.canPurchase(selected.id);
     const owned = evolution.has(selected.id);
-    const status = owned ? 'МУТАЦИЯ ЗАКРЕПЛЕНА' : choiceTaken ? 'АЛЬТЕРНАТИВНАЯ ВЕТВЬ ЗАКРЫТА' : available ? 'ГОТОВА К АДАПТАЦИИ' : waitingFor.length ? `ТРЕБУЕТСЯ: ${waitingFor.join(' / ')}` : `НУЖНО ОЧКОВ: ${selected.cost}`;
+    const status = owned ? 'МУТАЦИЯ ЗАКРЕПЛЕНА' : choiceTaken ? 'АЛЬТЕРНАТИВНАЯ ВЕТВЬ ЗАКРЫТА' : available ? 'ГОТОВА К АДАПТАЦИИ' : waitingAll.length ? `ТРЕБУЕТСЯ: ${waitingAll.join(' / ')}` : waitingAny.length ? `НУЖНО ВЫБРАТЬ ОДНО: ${waitingAny.join(' ИЛИ ')}` : `НУЖНО ОЧКОВ: ${selected.cost}`;
     const progress = Math.round(ownedCount / allNodes.length * 100);
     this.evolutionContent.innerHTML = `
       <div class="evo-topline"><div><span class="evo-kicker">БИОЛОГИЧЕСКАЯ АДАПТАЦИЯ</span><h2>Карта эволюции</h2><p>Выбирай направление, закрепляй мутации и меняй строение клетки</p></div><div class="evo-total"><b>${evolution.points}</b><span>очков<br>эволюции</span></div></div>
