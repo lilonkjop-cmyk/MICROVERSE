@@ -25,6 +25,47 @@ export class FeedingSystem {
     this.digesting = 0;
     this.digestDuration = cfg.digestDuration || 1.2;
     this.pendingReward = null;
+    this.message = '';
+  }
+
+  /** Выбирает только организм/остаток, по которому пользователь нажал. */
+  selectTargetAt(x, y, player, population, world) {
+    let picked = null;
+    let pickedDistance = Infinity;
+    const consider = (item, kind) => {
+      if (!item || (item.fade !== undefined && item.fade < 0.75)) return;
+      const radius = item.radius || item.r || 0;
+      if (!(radius > 0)) return;
+      const distance = Math.hypot(item.x - x, item.y - y);
+      const hitRadius = Math.max(18, Math.min(58, radius + 10));
+      if (distance > hitRadius || distance >= pickedDistance) return;
+      picked = { kind, ref: item, radius };
+      pickedDistance = distance;
+    };
+    population.grid.queryCircle(x, y, 70, item => consider(item, 'organism'));
+    this.debrisGrid.rebuild(world.debris);
+    this.debrisGrid.queryCircle(x, y, 70, item => consider(item, 'debris'));
+    if (!picked) {
+      this.message = 'Нажми прямо на организм или органический остаток';
+      return false;
+    }
+    if (picked.radius > player.radius * this.cfg.maxPreyRatio) {
+      this.message = 'Эта добыча пока слишком крупная';
+      return false;
+    }
+    const reach = this.cfg.reach + player.radius * 0.45;
+    if (Math.hypot(picked.ref.x - player.x, picked.ref.y - player.y) > reach) {
+      this.message = 'Подплыви ближе, чтобы захватить выбранную цель';
+      return false;
+    }
+    if (this.target?.ref !== picked.ref) {
+      this._release(player);
+      this.target = picked;
+      this.progress = 0;
+      this.hold = null;
+    }
+    this.message = 'Цель выбрана · удерживайся рядом для поглощения';
+    return true;
   }
 
   /** Прерывает незавершённый захват; пищеварение уже проглоченной пищи не отменяется. */
@@ -33,6 +74,7 @@ export class FeedingSystem {
     this._release(player);
     this.target = null;
     this.progress = 0;
+    this.message = 'Захват прерван';
     this._clear(player);
     return true;
   }
@@ -65,10 +107,11 @@ export class FeedingSystem {
       return;
     }
 
-    if (!this.target || !this._stillValid(this.target, player, population, world)) {
+    if (this.target && !this._stillValid(this.target, player, population, world)) {
       this._release(player);
-      this.target = this._findTarget(player, population, world);
+      this.target = null;
       this.progress = 0;
+      this.message = 'Выбранная цель больше недоступна';
     }
     if (!this.target) {
       this._clear(player);
@@ -101,6 +144,7 @@ export class FeedingSystem {
       this.target = null;
       this.progress = 0;
       this.digesting = this.digestDuration;
+      this.message = 'Пища поглощена · переваривание';
     }
   }
 
