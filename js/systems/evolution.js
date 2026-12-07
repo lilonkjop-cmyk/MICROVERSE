@@ -140,6 +140,7 @@ export class EvolutionSystem {
     this.feeding.cfg.captureTime = this.config.feeding.captureTime / p.evolution.captureSpeed;
     this.feeding.cfg.largeCaptureTime = this.config.feeding.largeCaptureTime / p.evolution.captureSpeed;
     this.feeding.cfg.digestDuration = this.config.feeding.digestDuration / p.evolution.digestSpeed;
+    this.feeding.digestDuration = this.feeding.cfg.digestDuration;
     this.feeding.cfg.energyMultiplier = p.evolution.digestEnergy;
   }
 }
