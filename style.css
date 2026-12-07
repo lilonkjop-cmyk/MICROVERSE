@@ -300,3 +300,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 #purge-parasite { position:absolute; right:max(20px,env(safe-area-inset-right)); bottom:max(88px,calc(78px + env(safe-area-inset-bottom))); pointer-events:auto; padding:10px 13px; border:1px solid rgba(255,170,125,.42); border-radius:8px; color:#ffc29d; background:rgba(34,15,12,.88); font:10px var(--font); letter-spacing:.1em; }
 #purge-parasite[hidden] { display:none; }
 @media(max-width:720px) { #purge-parasite { right:14px; bottom:max(92px,calc(82px + env(safe-area-inset-bottom))); } }
+
+#interaction-message { position:absolute; left:50%; bottom:calc(82px + env(safe-area-inset-bottom)); transform:translateX(-50%); max-width:min(720px,calc(100vw - 36px)); padding:8px 12px; border:1px solid rgba(142,240,196,.18); border-radius:7px; background:rgba(4,16,26,.78); color:rgba(214,255,235,.78); font:10px var(--font); letter-spacing:.04em; line-height:1.45; text-align:center; pointer-events:none; }
+#interaction-message[hidden] { display:none; }
+@media(max-width:720px) { #interaction-message { bottom:calc(80px + env(safe-area-inset-bottom)); font-size:9px; } }
