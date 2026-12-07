@@ -234,6 +234,45 @@ export class CellRenderer {
     ctx.fillStyle = 'rgba(52,118,104,0.55)';
     ctx.fill();
 
+    // Эволюционные органеллы: появляются только после покупки соответствующих узлов.
+    const morph = player.morphology || new Set();
+    if (morph.has('secondNucleus')) {
+      const sx = -R * 0.38, sy = R * 0.36, sr = R * 0.17;
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU);
+      ctx.fillStyle = 'rgba(142,210,180,0.48)'; ctx.fill();
+      ctx.lineWidth = Math.max(0.8, R * 0.02);
+      ctx.strokeStyle = 'rgba(225,255,235,0.35)'; ctx.stroke();
+    }
+    if (morph.has('contractileVacuole') || morph.has('regenVacuole') || morph.has('acidVacuole')) {
+      const phase = time * 0.7;
+      const vx = Math.cos(phase) * R * 0.48, vy = Math.sin(phase * 0.8) * R * 0.42;
+      const vr = R * (morph.has('contractileVacuole') ? 0.16 : 0.12);
+      ctx.beginPath(); ctx.arc(vx, vy, vr * (1 + 0.08 * Math.sin(time * 2.4)), 0, TAU);
+      ctx.fillStyle = morph.has('acidVacuole') ? 'rgba(230,190,130,0.26)' : 'rgba(130,220,245,0.22)';
+      ctx.fill();
+      ctx.lineWidth = Math.max(0.8, R * 0.025);
+      ctx.strokeStyle = 'rgba(205,250,255,0.42)'; ctx.stroke();
+    }
+    if (morph.has('specialOrganelles')) {
+      for (let i = 0; i < 3; i++) {
+        const a = time * (0.18 + i * 0.04) + i * TAU / 3;
+        const ox = Math.cos(a) * R * 0.55, oy = Math.sin(a) * R * 0.55;
+        ctx.beginPath(); ctx.ellipse(ox, oy, R * 0.075, R * 0.035, a, 0, TAU);
+        ctx.fillStyle = 'rgba(244,210,155,0.36)'; ctx.fill();
+      }
+    }
+    if (morph.has('sensorNodes') || morph.has('chemoreceptors') || morph.has('mechanoreceptors')) {
+      const count = morph.has('sensorNodes') ? 8 : 4;
+      for (let i = 0; i < count; i++) {
+        const a = i / count * TAU + time * 0.035;
+        const d = R * 0.88, x = Math.cos(a) * d, y = Math.sin(a) * d;
+        ctx.beginPath(); ctx.arc(x, y, R * 0.045, 0, TAU);
+        ctx.fillStyle = 'rgba(205,255,224,0.78)'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * R * 0.11, y + Math.sin(a) * R * 0.11);
+        ctx.strokeStyle = 'rgba(175,255,220,0.34)'; ctx.lineWidth = Math.max(0.8, R * 0.018); ctx.stroke();
+      }
+    }
+
     ctx.restore();
 
     // 9. Мембрана: тонкая светлая линия + мягкое свечение вокруг.
@@ -246,6 +285,51 @@ export class CellRenderer {
     ctx.lineWidth = Math.max(1.5, R * 0.072);
     ctx.strokeStyle = 'rgba(198,255,228,0.62)';
     ctx.stroke();
+    const morph = player.morphology || new Set();
+    if (morph.has('multiMembrane') || morph.has('armor')) {
+      traceClosedSpline(ctx, pts);
+      ctx.lineWidth = Math.max(1, R * 0.035);
+      ctx.strokeStyle = morph.has('armor') ? 'rgba(180,225,220,0.42)' : 'rgba(210,255,235,0.3)';
+      ctx.stroke();
+    }
+    if (morph.has('secondLobe') || morph.has('lobes')) {
+      const side = R * 0.76;
+      for (const sign of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(-R * 0.12, sign * side, R * 0.2, R * 0.34, sign * -0.35, 0, TAU);
+        ctx.fillStyle = 'rgba(105,220,180,0.12)'; ctx.fill();
+        ctx.lineWidth = Math.max(1, R * 0.035);
+        ctx.strokeStyle = 'rgba(190,255,225,0.38)'; ctx.stroke();
+      }
+    }
+    if (morph.has('cilia')) {
+      const count = 18;
+      ctx.lineWidth = Math.max(0.7, R * 0.018);
+      ctx.strokeStyle = 'rgba(190,255,225,0.52)';
+      for (let i = 0; i < count; i++) {
+        const a = i / count * TAU, x = Math.cos(a) * R, y = Math.sin(a) * R;
+        const wave = Math.sin(time * 5 + i * 1.7) * R * 0.035;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(a) * R * 0.13 - Math.sin(a) * wave, y + Math.sin(a) * R * 0.13 + Math.cos(a) * wave);
+        ctx.stroke();
+      }
+    }
+    if (morph.has('flagellum')) {
+      const a = player.moveAngle + Math.PI;
+      const bx = Math.cos(a) * R * 0.82, by = Math.sin(a) * R * 0.82;
+      ctx.beginPath(); ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + Math.cos(a + 0.8) * R * 0.55, by + Math.sin(a + 0.8) * R * 0.55,
+        bx + Math.cos(a) * R * (1.12 + 0.08 * Math.sin(time * 3)), by + Math.sin(a) * R * (1.12 + 0.08 * Math.sin(time * 3)));
+      ctx.strokeStyle = 'rgba(190,255,225,0.7)'; ctx.lineWidth = Math.max(1, R * 0.045); ctx.stroke();
+    }
+    if (morph.has('sensorBulges')) {
+      for (const a of [-0.8, 0.8]) {
+        const x = Math.cos(a) * R * 0.96, y = Math.sin(a) * R * 0.96;
+        ctx.beginPath(); ctx.arc(x, y, R * 0.11, 0, TAU);
+        ctx.fillStyle = 'rgba(180,255,220,0.2)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(220,255,235,0.65)'; ctx.lineWidth = Math.max(1, R * 0.035); ctx.stroke();
+      }
+    }
 
     // 10. Блик сверху слева — намёк на объём.
     ctx.beginPath();
