@@ -141,7 +141,7 @@ export class Game {
       nutrientValue: CONFIG.ecosystem.remainsNutrient * Math.max(1, p.mass / 3),
     });
     this.audio?.cue('death');
-    this.persist();
+    this.persist?.();
     this.deathSummary = `Жизнь: ${Math.floor(this.time)} сек. · масса: ${p.mass.toFixed(1)} · виды: ${this.research.species.size}/12 · очки исследований: ${this.research.points}`;
   }
 
