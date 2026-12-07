@@ -16,6 +16,7 @@ import { clamp } from './core/math.js';
 import { CONFIG } from './config.js';
 import { SaveManager } from './systems/saveManager.js';
 import { AudioManager } from './systems/audio.js';
+import { SPECIES } from './data/species.js';
 
 /**
  * Сборка игры: мир + организм + камера + ввод + рендер.
@@ -163,7 +164,7 @@ export class Game {
     });
     this.audio?.cue('death');
     this.persist?.();
-    this.deathSummary = `Жизнь: ${Math.floor(this.time)} сек. · масса: ${p.mass.toFixed(1)} · виды: ${this.research.species.size}/12 · очки исследований: ${this.research.points}`;
+    this.deathSummary = `Жизнь: ${Math.floor(this.time)} сек. · масса: ${p.mass.toFixed(1)} · виды: ${this.research.species.size}/${SPECIES.length} · очки исследований: ${this.research.points}`;
   }
 
   restart() {
