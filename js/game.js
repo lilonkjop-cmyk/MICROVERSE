@@ -65,7 +65,8 @@ export class Game {
     SaveManager.apply(this, this.savedState);
     this.research.onChange = () => { this.audio.cue('discover'); this.persist(); };
     this.hud.onSettingsChange = (settings) => { this.settings = settings; this.audio.setEnabled(settings.soundEnabled); this.audio.setVolume(settings.volume); this.persist(); };
-    this.started = false;\n    this.hud.onStart = async () => { await this.audio.unlock(); this.started = true; this.hud.hideMainMenu(); };
+    this.started = false;
+    this.hud.onStart = async () => { await this.audio.unlock(); this.started = true; this.hud.hideMainMenu(); };
     this.hud.onResetSave = () => { this.saveManager.reset(); location.reload(); };
     this.hud.onUpgrade = () => { this.audio.cue('evolve'); this.persist(); };
     this.hud.onStart?.();
